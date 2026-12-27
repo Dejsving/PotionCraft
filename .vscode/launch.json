@@ -5,6 +5,7 @@
             "name": "Запустить Server (https)",
             "type": "dotnet",
             "request": "launch",
+            "console": "integratedTerminal",
             "projectPath": "${workspaceFolder}/PotionCraft.Server/PotionCraft.Server.csproj",
             "launchProfile": "https",
             "preLaunchTask": "build (server debug)"
