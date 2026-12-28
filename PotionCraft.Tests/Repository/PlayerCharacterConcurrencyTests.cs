@@ -2,6 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using PotionCraft.Contracts;
 using PotionCraft.Repository;
+using PotionCraft.Tests.Infrastructure;
 
 namespace PotionCraft.Tests.Repository;
 
@@ -33,7 +34,7 @@ public class PlayerCharacterConcurrencyTests : IDisposable
             .UseSqlite(_connection)
             .Options;
 
-        return new PotionCraftDbContext(options);
+        return new PotionCraftDbContext(options) { CurrentAuditOperation = TestAudit.Create() };
     }
 
     /// <summary>

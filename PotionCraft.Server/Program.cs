@@ -11,6 +11,7 @@ using PotionCraft.Repository.Repositories;
 using PotionCraft.Server.Services.Email;
 using PotionCraft.Server.Services.Gathering;
 using PotionCraft.Server.Services.Identity;
+using PotionCraft.Server.Services;
 
 namespace PotionCraft.Server
 {
@@ -20,7 +21,7 @@ namespace PotionCraft.Server
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            builder.Services.AddControllers();
+            builder.Services.AddControllers(options => options.Filters.Add<CharacterAuditFilter>());
 
             builder.Services.AddDbContext<PotionCraftDbContext>(options =>
             {
@@ -49,6 +50,7 @@ namespace PotionCraft.Server
             });
 
             builder.Services.AddScoped<IPlayerCharacterRepository, PlayerCharacterRepository>();
+            builder.Services.AddScoped<ICharacterAuditService, CharacterAuditService>();
             builder.Services.AddScoped<IHerbRepository, HerbRepository>();
             builder.Services.AddSingleton<IDiceRoller, DiceRoller>();
             builder.Services.AddSingleton<IPriceCalculator, HerbPriceCalculator>();
@@ -87,12 +89,11 @@ namespace PotionCraft.Server
                     dbContext.Database.EnsureCreated();
 
                 await HerbDataSeeder.SeedHerbsAsync(dbContext);
-                await dbContext.PlayerCharacters
-                    .Where(c => c.SelectedBy != null)
-                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.SelectedBy, (Guid?)null));
-
                 var identitySeeder = scope.ServiceProvider.GetRequiredService<IdentitySeeder>();
                 await identitySeeder.SeedAsync();
+
+                var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+                await SystemAuditActor.ReleaseSelectionsAsync(dbContext, users);
             }
 
             if (!app.Environment.IsDevelopment())

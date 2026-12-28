@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using PotionCraft.Contracts;
 using PotionCraft.Repository;
 using PotionCraft.Repository.Repositories;
+using PotionCraft.Tests.Infrastructure;
 
 namespace PotionCraft.Tests.Repository;
 
@@ -20,7 +21,7 @@ public class PlayerCharacterRepositorySelectTests
             .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
             .Options;
 
-        return new PotionCraftDbContext(options);
+        return new PotionCraftDbContext(options) { CurrentAuditOperation = TestAudit.Create() };
     }
 
     /// <summary>
@@ -44,7 +45,7 @@ public class PlayerCharacterRepositorySelectTests
         var playerId = Guid.NewGuid();
 
         var repo = new PlayerCharacterRepository(context);
-        var result = await repo.SelectCharacterAsync(character.Id, playerId);
+        var result = await repo.SelectCharacterAsync(character.Id, playerId, false, false);
 
         Assert.True(result);
         var saved = await context.PlayerCharacters.FindAsync(character.Id);
@@ -64,7 +65,7 @@ public class PlayerCharacterRepositorySelectTests
         await context.SaveChangesAsync();
 
         var repo = new PlayerCharacterRepository(context);
-        var result = await repo.SelectCharacterAsync(character.Id, Guid.NewGuid());
+        var result = await repo.SelectCharacterAsync(character.Id, Guid.NewGuid(), false, false);
 
         Assert.False(result);
     }
@@ -78,7 +79,7 @@ public class PlayerCharacterRepositorySelectTests
         await using var context = CreateInMemoryContext();
         var repo = new PlayerCharacterRepository(context);
 
-        var result = await repo.SelectCharacterAsync(Guid.NewGuid(), Guid.NewGuid());
+        var result = await repo.SelectCharacterAsync(Guid.NewGuid(), Guid.NewGuid(), false, false);
 
         Assert.False(result);
     }
@@ -92,12 +93,13 @@ public class PlayerCharacterRepositorySelectTests
         await using var context = CreateInMemoryContext();
         var playerId = Guid.NewGuid();
         var charA = CreateCharacter(selectedBy: playerId);
+        charA.OwnerId = playerId;
         var charB = CreateCharacter();
         await context.PlayerCharacters.AddRangeAsync(charA, charB);
         await context.SaveChangesAsync();
 
         var repo = new PlayerCharacterRepository(context);
-        var result = await repo.SelectCharacterAsync(charB.Id, playerId);
+        var result = await repo.SelectCharacterAsync(charB.Id, playerId, false, false);
 
         Assert.True(result);
         var savedA = await context.PlayerCharacters.FindAsync(charA.Id);
@@ -119,7 +121,7 @@ public class PlayerCharacterRepositorySelectTests
         await context.SaveChangesAsync();
 
         var repo = new PlayerCharacterRepository(context);
-        var result = await repo.SelectCharacterAsync(character.Id, playerId);
+        var result = await repo.SelectCharacterAsync(character.Id, playerId, false, false);
 
         Assert.True(result);
     }

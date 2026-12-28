@@ -111,12 +111,36 @@ export interface PlayerCharacter {
   herbalismTool: Tool
   poisonerTool: Tool
   bag: CharacterBag
+  ownerId: string | null
   selectedBy: string | null
   wisdomModifier: number
   intelligenceModifier: number
   alchemistModify: number
   herbalismModify: number
   poisonerModify: number
+}
+
+/** Удалённый персонаж, доступный для восстановления. */
+export interface DeletedCharacter {
+  id: string
+  name: string
+}
+
+/** Событие изменения отдельного поля персонажа. */
+export interface CharacterAuditEvent {
+  id: string
+  characterId: string
+  actorId: string
+  actorName: string | null
+  accessContext: string
+  action: string
+  source: string
+  operationId: string
+  reason: string
+  occurredAtUtc: string
+  field: string
+  oldValue: string | null
+  newValue: string | null
 }
 
 /**
@@ -199,6 +223,26 @@ export interface UserSummary {
   roles: string[]
 }
 
+/** Краткие данные игрока и назначенного ему Мастера для интерфейса Admin. */
+export interface PlayerMasterAssignmentSummary {
+  id: string
+  userName: string
+  masterId: string | null
+  masterUserName: string | null
+}
+
+/** Учетная запись с ролью Мастера, доступная для назначения игрокам. */
+export interface MasterOption {
+  id: string
+  userName: string
+}
+
+/** Данные для управления связями игроков и Мастеров. */
+export interface PlayerMasterAssignmentsResponse {
+  players: PlayerMasterAssignmentSummary[]
+  masters: MasterOption[]
+}
+
 /** Тело запроса POST /api/auth/register. */
 export interface RegisterRequest {
   userName: string
@@ -237,6 +281,20 @@ export interface LoginRequest {
 
 /** Тело запроса POST /api/characters. */
 export interface CreateCharacterRequest {
+  name: string
+  intelligence: number
+  wisdom: number
+  proficiencyBonus: number
+  herbalismProficiencyLevel: number
+  herbalismToolModifier: number
+  alchemistProficiencyLevel: number
+  alchemistToolModifier: number
+  poisonerProficiencyLevel: number
+  poisonerToolModifier: number
+}
+
+/** Тело запроса PUT /api/characters/{id}; системные поля и сумка не передаются. */
+export interface UpdateCharacterRequest {
   name: string
   intelligence: number
   wisdom: number

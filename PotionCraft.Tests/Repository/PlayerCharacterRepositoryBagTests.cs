@@ -5,6 +5,7 @@ using PotionCraft.Contracts.Enums;
 using PotionCraft.Contracts.Models;
 using PotionCraft.Repository;
 using PotionCraft.Repository.Repositories;
+using PotionCraft.Tests.Infrastructure;
 
 namespace PotionCraft.Tests.Repository;
 
@@ -36,7 +37,7 @@ public class PlayerCharacterRepositoryBagTests : IDisposable
             .UseSqlite(_connection)
             .Options;
 
-        return new PotionCraftDbContext(options);
+        return new PotionCraftDbContext(options) { CurrentAuditOperation = TestAudit.Create() };
     }
 
     /// <summary>

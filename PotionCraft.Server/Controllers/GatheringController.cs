@@ -4,6 +4,7 @@ using PotionCraft.Contracts.Enums;
 using PotionCraft.Contracts.Interfaces;
 using PotionCraft.Contracts.Models;
 using PotionCraft.Repository.Abstraction;
+using PotionCraft.Server.Extensions;
 using PotionCraft.Server.Services.Gathering;
 
 namespace PotionCraft.Server.Controllers
@@ -46,7 +47,7 @@ namespace PotionCraft.Server.Controllers
         public async Task<IActionResult> Gather(Guid characterId, [FromBody] GatheringApiRequest request)
         {
             var character = await _characterRepository.GetByIdAsync(characterId);
-            if (character == null)
+            if (character == null || !await User.CanAccessCharacterAsync(character, _characterRepository))
                 return NotFound(new { message = "Персонаж не найден." });
 
             int modifier = character.HerbalismModify;

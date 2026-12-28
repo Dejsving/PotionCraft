@@ -4,6 +4,8 @@ import { RedirectIfAuthenticated, RequireAuth, RequireRole } from './components/
 import { HomePage } from './pages/HomePage'
 import { SelectCharacterPage } from './pages/characters/SelectCharacterPage'
 import { CreateCharacterPage } from './pages/characters/CreateCharacterPage'
+import { EditCharacterPage } from './pages/characters/EditCharacterPage'
+import { CharacterHistoryPage } from './pages/characters/CharacterHistoryPage'
 import { GatheringPage } from './pages/GatheringPage'
 import { AlchemyPage } from './pages/AlchemyPage'
 import { HerbsPage } from './pages/HerbsPage'
@@ -15,6 +17,7 @@ import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
 import { ConfirmEmailPage } from './pages/auth/ConfirmEmailPage'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
+import { AdminCharactersPage } from './pages/admin/AdminCharactersPage'
 
 /** Корневой компонент приложения с маршрутизацией. Без входа доступны только /login и /register. */
 function App() {
@@ -30,7 +33,11 @@ function App() {
         <Route element={<AppLayout />}>
           <Route index element={<HomePage />} />
           <Route path="characters/select" element={<SelectCharacterPage />} />
-          <Route path="characters/create" element={<CreateCharacterPage />} />
+          <Route path="characters/:id/edit" element={<EditCharacterPage />} />
+          <Route path="characters/:id/audit" element={<CharacterHistoryPage />} />
+          <Route element={<RequireRole role="Player" />}>
+            <Route path="characters/create" element={<CreateCharacterPage />} />
+          </Route>
           <Route path="gathering" element={<GatheringPage />} />
           <Route path="alchemy" element={<AlchemyPage />} />
           <Route path="herbs" element={<HerbsPage />} />
@@ -39,6 +46,7 @@ function App() {
           <Route path="rules-changes" element={<RulesChangesPage />} />
           <Route element={<RequireRole role="Admin" />}>
             <Route path="admin/users" element={<AdminUsersPage />} />
+            <Route path="admin/characters" element={<AdminCharactersPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

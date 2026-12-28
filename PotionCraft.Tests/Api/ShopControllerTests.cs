@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Data.Sqlite;
 using Moq;
+using System.Security.Claims;
 using PotionCraft.Contracts;
 using PotionCraft.Contracts.Enums;
+using PotionCraft.Contracts.Identity;
 using PotionCraft.Contracts.Interfaces;
 using PotionCraft.Contracts.Models;
 using PotionCraft.Contracts.Services;
@@ -60,7 +63,17 @@ public class ShopControllerTests : IDisposable
             .Returns(10);
 
         _controller = new ShopController(_mockHerbRepo.Object, _mockCharRepo.Object,
-            _mockPriceCalculator.Object, _mockInventoryGenerator.Object, _dbContext);
+            _mockPriceCalculator.Object, _mockInventoryGenerator.Object, _dbContext)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(
+                        [new Claim(ClaimTypes.Role, UserRoles.Admin)], "test"))
+                }
+            }
+        };
     }
 
     /// <summary>
@@ -208,6 +221,8 @@ public class ShopControllerTests : IDisposable
             ItemsToBuy = new List<TradeItem>(),
             ItemsToSell = new List<TradeItem>()
         };
+        _mockCharRepo.Setup(r => r.GetByIdAsync(request.CharacterId))
+            .ReturnsAsync(CreateCharacter());
 
         var result = await _controller.ExecuteTrade(request);
 

@@ -1,3 +1,5 @@
+import { requestAuditReason } from './auditReason'
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? ''
 
 /** Ошибка обращения к API сервера с сохранением HTTP-статуса ответа и списка ошибок валидации. */
@@ -19,11 +21,31 @@ export class ApiError extends Error {
 
 /** Выполняет HTTP-запрос к API с cookie сессии и превращает не-успешные ответы в ApiError. */
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const isCharacterWrite = init?.method !== 'GET' && (
+    /^\/api\/characters(?:\/|$)/.test(path) ||
+    /^\/api\/admin\/characters(?:\/|$)/.test(path) ||
+    /^\/api\/gathering(?:\/|$)/.test(path) ||
+    path === '/api/shop/trade' ||
+    /^\/api\/users\/[^/]+\/(?:master|role)$/.test(path)
+  )
+  const auditHeaders: Record<string, string> = {}
+  if (isCharacterWrite) {
+    const reason = (await requestAuditReason())?.trim()
+    if (!reason || reason.length > 500) {
+      throw new ApiError('Причина должна содержать от 1 до 500 символов.', 400)
+    }
+    auditHeaders['X-Character-Change-Reason'] = encodeURIComponent(reason)
+    auditHeaders['X-Character-Channel'] = path.startsWith('/api/admin/') || path.startsWith('/api/users/')
+      ? 'admin'
+      : 'front'
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
+      ...auditHeaders,
       ...init?.headers,
     },
   })
@@ -69,4 +91,5 @@ export const apiClient = {
       method: 'PUT',
       body: body !== undefined ? JSON.stringify(body) : undefined,
     }),
+  delete: <T>(path: string): Promise<T> => request<T>(path, { method: 'DELETE' }),
 }

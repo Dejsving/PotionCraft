@@ -1,0 +1,36 @@
+@baseUrl = http://localhost:5276
+@authCookie = REPLACE_WITH_SESSION_COOKIE
+@characterId = 00000000-0000-0000-0000-000000000001
+@operationId = 00000000-0000-0000-0000-000000000002
+@reason = Manual%20check
+
+### Весь журнал администратора
+GET {{baseUrl}}/api/characters/audit
+Cookie: PotionCraft.Auth={{authCookie}}
+
+### Удалённые персонажи
+GET {{baseUrl}}/api/characters/deleted
+Cookie: PotionCraft.Auth={{authCookie}}
+
+### История персонажа
+GET {{baseUrl}}/api/characters/{{characterId}}/audit
+Cookie: PotionCraft.Auth={{authCookie}}
+
+### Удаление с причиной
+DELETE {{baseUrl}}/api/characters/{{characterId}}
+Cookie: PotionCraft.Auth={{authCookie}}
+X-Character-Change-Reason: {{reason}}
+
+### Восстановление с причиной
+POST {{baseUrl}}/api/characters/{{characterId}}/restore
+Cookie: PotionCraft.Auth={{authCookie}}
+X-Character-Change-Reason: {{reason}}
+
+### Откат поддерживаемого изменения
+POST {{baseUrl}}/api/characters/{{characterId}}/audit/{{operationId}}/rollback
+Cookie: PotionCraft.Auth={{authCookie}}
+X-Character-Change-Reason: {{reason}}
+
+### Ошибка: отсутствует причина
+DELETE {{baseUrl}}/api/characters/{{characterId}}
+Cookie: PotionCraft.Auth={{authCookie}}

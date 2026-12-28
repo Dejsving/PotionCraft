@@ -7,6 +7,7 @@ import { getRoleLabel, getPrimaryRole, hasRole } from '../auth/roles'
 import { useSessionStore } from '../store/sessionStore'
 import { ActiveCharacterBadge } from './ActiveCharacterBadge'
 import { BagPanel } from './BagPanel'
+import { AuditReasonDialog } from './AuditReasonDialog'
 
 const NAV_LINKS = [
   { to: '/', label: 'Home', end: true },
@@ -18,6 +19,7 @@ const NAV_LINKS = [
   { to: '/source-and-idea', label: 'Источник и идея' },
   { to: '/rules-changes', label: 'Изменения правил' },
   { to: '/admin/users', label: 'Пользователи', adminOnly: true },
+  { to: '/admin/characters', label: 'Владельцы персонажей', adminOnly: true },
 ]
 
 /** Общий layout приложения: навигация, пользователь, badge персонажа и офканвас сумки. Аналог _Layout.cshtml. */
@@ -111,6 +113,7 @@ export function AppLayout() {
         isOpen={isBagOpen}
         onClose={() => setIsBagOpen(false)}
       />
+      <AuditReasonDialog />
     </div>
   )
 }

@@ -4,6 +4,7 @@ using PotionCraft.Contracts.Interfaces;
 using PotionCraft.Contracts.Models;
 using PotionCraft.Repository;
 using PotionCraft.Repository.Abstraction;
+using PotionCraft.Server.Extensions;
 
 namespace PotionCraft.Server.Controllers
 {
@@ -54,6 +55,16 @@ namespace PotionCraft.Server.Controllers
         [HttpPost("trade")]
         public async Task<IActionResult> ExecuteTrade([FromBody] TradeRequest request)
         {
+            var character = await _characterRepository.GetByIdAsync(request.CharacterId);
+            if (character == null || !await User.CanAccessCharacterAsync(character, _characterRepository))
+            {
+                return NotFound(new TradeResult
+                {
+                    Success = false,
+                    Message = "Персонаж не найден."
+                });
+            }
+
             if (request.ItemsToBuy.Count == 0 && request.ItemsToSell.Count == 0)
             {
                 return BadRequest(new TradeResult
@@ -71,16 +82,6 @@ namespace PotionCraft.Server.Controllers
                 {
                     Success = false,
                     Message = $"Количество товара должно быть положительным. Получено: {invalidItem.Quantity}."
-                });
-            }
-
-            var character = await _characterRepository.GetByIdAsync(request.CharacterId);
-            if (character == null)
-            {
-                return NotFound(new TradeResult
-                {
-                    Success = false,
-                    Message = "Персонаж не найден."
                 });
             }
 

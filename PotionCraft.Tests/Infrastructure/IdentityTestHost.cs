@@ -63,6 +63,7 @@ public sealed class IdentityTestHost : IDisposable
         _rootProvider = services.BuildServiceProvider();
         _scope = _rootProvider.CreateScope();
         Services.GetRequiredService<PotionCraftDbContext>().Database.EnsureCreated();
+        Services.GetRequiredService<PotionCraftDbContext>().CurrentAuditOperation = TestAudit.Create();
 
         if (createRoles)
         {

@@ -1,4 +1,6 @@
 ﻿using PotionCraft.Contracts.Models;
+using PotionCraft.Contracts.Identity;
+using System.Text.Json.Serialization;
 
 namespace PotionCraft.Contracts;
 
@@ -16,6 +18,22 @@ public class PlayerCharacter
     /// Имя персонажа.
     /// </summary>
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Идентификатор постоянного владельца персонажа; <c>null</c> для персонажа без назначенного владельца.
+    /// </summary>
+    public Guid? OwnerId { get; set; }
+
+    /// <summary>
+    /// Признак удалённого персонажа, сохранённого для восстановления и просмотра истории.
+    /// </summary>
+    public bool IsDeleted { get; set; }
+
+    /// <summary>
+    /// Учетная запись постоянного владельца персонажа.
+    /// </summary>
+    [JsonIgnore]
+    public ApplicationUser? Owner { get; set; }
 
     /// <summary>
     /// Значение интеллекта.

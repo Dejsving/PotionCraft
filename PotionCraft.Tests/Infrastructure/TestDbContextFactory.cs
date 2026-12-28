@@ -23,7 +23,7 @@ public static class TestDbContextFactory
             .UseSqlite(connection)
             .Options;
 
-        var context = new PotionCraftDbContext(options);
+        var context = new PotionCraftDbContext(options) { CurrentAuditOperation = TestAudit.Create() };
         context.Database.EnsureCreated();
 
         return (context, connection);
