@@ -215,6 +215,25 @@ export interface CurrentUser {
   roles: string[]
 }
 
+/** Текущее назначение Мастера игроку. */
+export interface Account {
+  masterId: string | null
+  masterName: string | null
+}
+
+/** Одноразовый код приглашения и момент окончания действия. */
+export interface MasterInvitation {
+  code: string
+  expiresAtUtc: string
+}
+
+/** Данные для подтверждения подключения к Мастеру. */
+export interface InvitationPreview {
+  masterName: string
+  currentMasterId: string | null
+  currentMasterName: string | null
+}
+
 /** Краткие данные пользователя для списка администратора. Соответствует ответу GET /api/users. */
 export interface UserSummary {
   id: string

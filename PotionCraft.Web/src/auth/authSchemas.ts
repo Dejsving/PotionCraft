@@ -35,6 +35,19 @@ export const registerFormSchema = z
 /** Значения формы регистрации. */
 export type RegisterFormValues = z.infer<typeof registerFormSchema>
 
+/** Схема смены пароля с подтверждением нового значения. */
+export const changePasswordFormSchema = z.object({
+  currentPassword: z.string().min(1, 'Введите текущий пароль.'),
+  newPassword: z.string().min(MIN_PASSWORD_LENGTH, `Пароль должен быть не короче ${MIN_PASSWORD_LENGTH} символов.`),
+  confirmPassword: z.string().min(1, 'Подтвердите новый пароль.'),
+}).refine((values) => values.newPassword === values.confirmPassword, {
+  message: 'Пароли не совпадают.',
+  path: ['confirmPassword'],
+})
+
+/** Значения формы смены пароля. */
+export type ChangePasswordFormValues = z.infer<typeof changePasswordFormSchema>
+
 /** Схема формы кода подтверждения email: ровно 6 цифр. */
 export const emailCodeFormSchema = z.object({
   code: z.string().trim().regex(/^\d{6}$/, 'Введите 6 цифр кода.'),

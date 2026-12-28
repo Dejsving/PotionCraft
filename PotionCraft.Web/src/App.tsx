@@ -18,6 +18,7 @@ import { RegisterPage } from './pages/auth/RegisterPage'
 import { ConfirmEmailPage } from './pages/auth/ConfirmEmailPage'
 import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 import { AdminCharactersPage } from './pages/admin/AdminCharactersPage'
+import { AccountPage } from './pages/account/AccountPage'
 
 /** Корневой компонент приложения с маршрутизацией. Без входа доступны только /login и /register. */
 function App() {
@@ -35,6 +36,7 @@ function App() {
           <Route path="characters/select" element={<SelectCharacterPage />} />
           <Route path="characters/:id/edit" element={<EditCharacterPage />} />
           <Route path="characters/:id/audit" element={<CharacterHistoryPage />} />
+          <Route path="account" element={<AccountPage />} />
           <Route element={<RequireRole role="Player" />}>
             <Route path="characters/create" element={<CreateCharacterPage />} />
           </Route>

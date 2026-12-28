@@ -33,6 +33,9 @@ namespace PotionCraft.Repository
         /// <summary>Журнал изменений полей персонажей.</summary>
         public DbSet<CharacterAuditEvent> CharacterAuditEvents { get; set; }
 
+        /// <summary>Одноразовые приглашения игроков.</summary>
+        public DbSet<MasterInvitation> MasterInvitations { get; set; }
+
         /// <summary>Доверенный контекст текущей операции либо <see langword="null"/> вне операции.</summary>
         public CharacterAuditOperation? CurrentAuditOperation { get; set; }
         
@@ -230,6 +233,16 @@ namespace PotionCraft.Repository
 
             modelBuilder.Entity<CharacterAuditEvent>()
                 .HasIndex(item => new { item.CharacterId, item.OperationId });
+
+            modelBuilder.Entity<MasterInvitation>()
+                .HasIndex(invitation => invitation.CodeHash)
+                .IsUnique();
+
+            modelBuilder.Entity<MasterInvitation>()
+                .HasOne(invitation => invitation.Master)
+                .WithMany()
+                .HasForeignKey(invitation => invitation.MasterId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<PlayerCharacter>()
                 .HasIndex(pc => pc.Name)

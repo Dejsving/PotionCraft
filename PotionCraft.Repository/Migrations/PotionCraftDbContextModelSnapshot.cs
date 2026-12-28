@@ -225,6 +225,35 @@ namespace PotionCraft.Repository.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("PotionCraft.Contracts.Identity.MasterInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("ExpiresAtUtcTicks")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsUsed")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("MasterId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodeHash")
+                        .IsUnique();
+
+                    b.HasIndex("MasterId");
+
+                    b.ToTable("MasterInvitations");
+                });
+
             modelBuilder.Entity("PotionCraft.Contracts.Models.Herb", b =>
                 {
                     b.Property<Guid>("Id")
@@ -439,6 +468,17 @@ namespace PotionCraft.Repository.Migrations
                         .WithMany("Players")
                         .HasForeignKey("MasterId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Master");
+                });
+
+            modelBuilder.Entity("PotionCraft.Contracts.Identity.MasterInvitation", b =>
+                {
+                    b.HasOne("PotionCraft.Contracts.Identity.ApplicationUser", "Master")
+                        .WithMany()
+                        .HasForeignKey("MasterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Master");
                 });

@@ -10,7 +10,7 @@ namespace PotionCraft.Tests.Repository;
 public class CharacterOwnershipMigrationTests
 {
     /// <summary>
-    /// Проверяет наличие единой стартовой миграции и итоговых полей персонажа.
+    /// Проверяет наличие стартовой миграции и итоговых полей персонажа.
     /// </summary>
     [Fact]
     public async Task InitialMigration_CreatesCurrentCharacterSchemaWithOptionalOwner()
@@ -24,7 +24,7 @@ public class CharacterOwnershipMigrationTests
         await using var context = new PotionCraftDbContext(options);
         await context.Database.MigrateAsync();
 
-        Assert.Single(context.Database.GetMigrations());
+        Assert.Contains(context.Database.GetMigrations(), migration => migration.EndsWith("_InitialCreate"));
 
         await using var tablesCommand = connection.CreateCommand();
         tablesCommand.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table';";

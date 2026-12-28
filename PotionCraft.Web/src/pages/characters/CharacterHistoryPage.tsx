@@ -55,14 +55,26 @@ function formatValue(value: string | null, absent: string): string {
 /** Страница защищённой истории и отката изменений персонажа. */
 export function CharacterHistoryPage() {
   const { id } = useParams()
+  if (!id) return <p role="alert">Персонаж не найден.</p>
+
+  return (
+    <section className="mx-auto max-w-4xl">
+      <h1 className="mb-4 text-2xl font-bold">История изменений</h1>
+      <Link to="/characters/select" className="text-emerald-700 underline">К персонажам</Link>
+      <CharacterHistory id={id} />
+    </section>
+  )
+}
+
+/** Показывает историю и доступные операции для одного персонажа. */
+export function CharacterHistory({ id }: { id: string }) {
   const queryClient = useQueryClient()
   const history = useQuery({
     queryKey: ['characterAudit', id],
-    queryFn: () => getCharacterAudit(id!),
-    enabled: Boolean(id),
+    queryFn: () => getCharacterAudit(id),
   })
   const rollback = useMutation({
-    mutationFn: (operationId: string) => rollbackCharacter(id!, operationId),
+    mutationFn: (operationId: string) => rollbackCharacter(id, operationId),
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['characterAudit', id] }),
@@ -78,14 +90,11 @@ export function CharacterHistoryPage() {
     },
   })
 
-  if (!id) return <p role="alert">Персонаж не найден.</p>
   if (history.isPending) return <p role="status">Загрузка истории...</p>
   if (history.isError) return <p role="alert">{getErrorMessage(history.error, 'Не удалось загрузить историю.')}</p>
 
   return (
-    <section className="mx-auto max-w-4xl">
-      <h1 className="mb-4 text-2xl font-bold">История изменений</h1>
-      <Link to="/characters/select" className="text-emerald-700 underline">К персонажам</Link>
+    <div>
       {rollback.error && <p role="alert" className="mt-4 text-rose-700">{getErrorMessage(rollback.error, 'Не удалось выполнить откат.')}</p>}
       {rollback.isSuccess && <p role="status" className="mt-4 text-emerald-700">Откат сохранён отдельной операцией.</p>}
       {history.data.length === 0 && <p className="mt-4">Записей пока нет.</p>}
@@ -118,6 +127,6 @@ export function CharacterHistoryPage() {
           )
         })}
       </div>
-    </section>
+    </div>
   )
 }

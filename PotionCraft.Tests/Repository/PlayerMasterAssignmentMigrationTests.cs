@@ -1,5 +1,8 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using PotionCraft.Contracts.Identity;
 using PotionCraft.Repository;
 
 namespace PotionCraft.Tests.Repository;
@@ -23,7 +26,7 @@ public class PlayerMasterAssignmentMigrationTests
 
         await using var context = new PotionCraftDbContext(options);
         await context.Database.MigrateAsync();
-        Assert.Single(context.Database.GetMigrations());
+        Assert.Contains(context.Database.GetMigrations(), migration => migration.EndsWith("_InitialCreate"));
 
         var playerId = Guid.NewGuid();
         var masterId = Guid.NewGuid();
@@ -48,6 +51,32 @@ public class PlayerMasterAssignmentMigrationTests
         }
 
         Assert.Null(await ReadMasterIdAsync(connection, playerId));
+    }
+
+    /// <summary>Проверяет обновление существующей базы с сохранением назначения и созданием приглашений.</summary>
+    [Fact]
+    public async Task InvitationMigration_UpgradesExistingDatabaseWithoutLosingAssignments()
+    {
+        await using var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<PotionCraftDbContext>().UseSqlite(connection).Options;
+        await using var context = new PotionCraftDbContext(options);
+        await context.Database.GetService<IMigrator>().MigrateAsync("20261228181350_InitialCreate");
+        var masterId = Guid.NewGuid();
+        var playerId = Guid.NewGuid();
+        context.Users.AddRange(new ApplicationUser { Id = masterId },
+            new ApplicationUser { Id = playerId, MasterId = masterId });
+        await context.SaveChangesAsync();
+
+        await context.Database.MigrateAsync();
+        context.MasterInvitations.Add(new MasterInvitation
+        {
+            Id = Guid.NewGuid(), MasterId = masterId, CodeHash = "test-hash", ExpiresAtUtcTicks = 1
+        });
+        await context.SaveChangesAsync();
+
+        Assert.Equal(masterId, (await context.Users.SingleAsync(user => user.Id == playerId)).MasterId);
+        Assert.Single(await context.MasterInvitations.ToListAsync());
     }
 
     /// <summary>

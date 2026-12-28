@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emailCodeFormSchema, loginFormSchema, registerFormSchema } from './authSchemas'
+import { changePasswordFormSchema, emailCodeFormSchema, loginFormSchema, registerFormSchema } from './authSchemas'
 
 const validRegister = {
   userName: 'alchemist',
@@ -56,6 +56,21 @@ describe('registerFormSchema', () => {
 describe('emailCodeFormSchema', () => {
   it('accepts exactly 6 digits', () => {
     expect(emailCodeFormSchema.safeParse({ code: '042917' }).success).toBe(true)
+  })
+
+  describe('changePasswordFormSchema', () => {
+    it('requires the current password and matching new passwords of sufficient length', () => {
+      expect(changePasswordFormSchema.safeParse({
+        currentPassword: 'oldpassword', newPassword: 'newpassword', confirmPassword: 'newpassword',
+      }).success).toBe(true)
+      expect(changePasswordFormSchema.safeParse({
+        currentPassword: '', newPassword: 'short', confirmPassword: 'different',
+      }).success).toBe(false)
+      const mismatch = changePasswordFormSchema.safeParse({
+        currentPassword: 'oldpassword', newPassword: 'newpassword', confirmPassword: 'anotherpassword',
+      })
+      expect(mismatch.error?.issues[0]?.path).toEqual(['confirmPassword'])
+    })
   })
 
   it('rejects codes that are not 6 digits', () => {

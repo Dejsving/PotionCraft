@@ -12,6 +12,7 @@ import { AuditReasonDialog } from './AuditReasonDialog'
 const NAV_LINKS = [
   { to: '/', label: 'Home', end: true },
   { to: '/characters/select', label: 'Персонажи' },
+  { to: '/account', label: 'Личный кабинет' },
   { to: '/gathering', label: 'Сбор трав' },
   { to: '/alchemy', label: 'Алхимия' },
   { to: '/herbs', label: 'Травы' },

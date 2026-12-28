@@ -247,6 +247,9 @@ namespace PotionCraft.Server.Controllers
 
             if (request.Role != UserRoles.Master)
             {
+                await _dbContext.MasterInvitations
+                    .Where(invitation => invitation.MasterId == user.Id && !invitation.IsUsed)
+                    .ExecuteUpdateAsync(update => update.SetProperty(invitation => invitation.IsUsed, true));
                 await ClearMasterSelectionsAsync(user.Id, null);
                 var assignedPlayers = await _dbContext.Users
                     .Where(player => player.MasterId == user.Id)
