@@ -1,7 +1,5 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using PotionCraft.Contracts;
 using PotionCraft.Contracts.Models;
 using PotionCraft.Repository;
@@ -270,9 +268,9 @@ public sealed class CharacterAuditTests
         Assert.Equal(previousCount, await context.CharacterAuditEvents.CountAsync());
     }
 
-    /// <summary>Проверяет запрет отката схемы с потерей признака удаления.</summary>
+    /// <summary>Проверяет, что повторное применение стартовой миграции сохраняет признаки удаления и аудит.</summary>
     [Fact]
-    public async Task MigrationDowngrade_DoesNotEraseDeletedStateOrHistory()
+    public async Task InitialMigration_ReapplyingPreservesDeletedStateAndHistory()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync();
@@ -285,10 +283,9 @@ public sealed class CharacterAuditTests
         character.IsDeleted = true;
         await context.SaveAuditedChangesAsync(Operation("Delete"));
         var count = await context.CharacterAuditEvents.CountAsync();
-        var migrator = context.Database.GetService<IMigrator>();
 
-        await Assert.ThrowsAsync<NotSupportedException>(() =>
-            migrator.MigrateAsync("20261228174113_RestrictCharacterOwnerDeletion"));
+        await context.Database.MigrateAsync();
+
         context.ChangeTracker.Clear();
         Assert.True((await context.PlayerCharacters.IgnoreQueryFilters().SingleAsync()).IsDeleted);
         Assert.Equal(count, await context.CharacterAuditEvents.CountAsync());

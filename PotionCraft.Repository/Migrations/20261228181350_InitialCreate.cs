@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace PotionCraft.Repository.Migrations
 {
     /// <inheritdoc />
-    public partial class AddIdentity : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -30,6 +30,11 @@ namespace PotionCraft.Repository.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    MasterId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    EmailConfirmationCodeHash = table.Column<string>(type: "TEXT", nullable: true),
+                    EmailConfirmationCodeExpiresAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: true),
+                    EmailConfirmationCodeSentAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: true),
+                    EmailConfirmationAttempts = table.Column<int>(type: "INTEGER", nullable: false),
                     UserName = table.Column<string>(type: "TEXT", maxLength: 256, nullable: true),
                     NormalizedUserName = table.Column<string>(type: "TEXT", maxLength: 256, nullable: true),
                     Email = table.Column<string>(type: "TEXT", maxLength: 256, nullable: true),
@@ -48,6 +53,61 @@ namespace PotionCraft.Repository.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_AspNetUsers", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_AspNetUsers_AspNetUsers_MasterId",
+                        column: x => x.MasterId,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.SetNull);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "CharacterAuditEvents",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    CharacterId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ActorId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    ActorName = table.Column<string>(type: "TEXT", nullable: true),
+                    AccessContext = table.Column<string>(type: "TEXT", nullable: false),
+                    Action = table.Column<string>(type: "TEXT", nullable: false),
+                    Source = table.Column<string>(type: "TEXT", nullable: false),
+                    OperationId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Reason = table.Column<string>(type: "TEXT", nullable: false),
+                    OccurredAtUtc = table.Column<DateTimeOffset>(type: "TEXT", nullable: false),
+                    Field = table.Column<string>(type: "TEXT", nullable: false),
+                    OldValue = table.Column<string>(type: "TEXT", nullable: true),
+                    NewValue = table.Column<string>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_CharacterAuditEvents", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Herbs",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", nullable: false),
+                    Description = table.Column<string>(type: "TEXT", nullable: false),
+                    HerbType = table.Column<int>(type: "INTEGER", nullable: false),
+                    Rarity = table.Column<int>(type: "INTEGER", nullable: false),
+                    Effect = table.Column<string>(type: "TEXT", nullable: false),
+                    ModifierEffect = table.Column<int>(type: "INTEGER", nullable: false),
+                    Difficulty = table.Column<int>(type: "INTEGER", nullable: false),
+                    FormulaDiceCount = table.Column<int>(type: "INTEGER", nullable: true),
+                    FormulaDiceType = table.Column<int>(type: "INTEGER", nullable: true),
+                    FormulaIncludesAlchemyMod = table.Column<bool>(type: "INTEGER", nullable: true),
+                    FormulaPrefix = table.Column<string>(type: "TEXT", nullable: true),
+                    DamageType = table.Column<int>(type: "INTEGER", nullable: true),
+                    ReplacementDamageTypes = table.Column<string>(type: "TEXT", nullable: true),
+                    RequiresDmJudgement = table.Column<bool>(type: "INTEGER", nullable: false),
+                    Habitats = table.Column<string>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Herbs", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -156,6 +216,44 @@ namespace PotionCraft.Repository.Migrations
                         onDelete: ReferentialAction.Cascade);
                 });
 
+            migrationBuilder.CreateTable(
+                name: "PlayerCharacters",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", nullable: false),
+                    OwnerId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    IsDeleted = table.Column<bool>(type: "INTEGER", nullable: false),
+                    Intelligence = table.Column<int>(type: "INTEGER", nullable: false),
+                    Wisdom = table.Column<int>(type: "INTEGER", nullable: false),
+                    ProficiencyBonus = table.Column<int>(type: "INTEGER", nullable: false),
+                    AlchemistTool_Proficiency = table.Column<bool>(type: "INTEGER", nullable: false),
+                    AlchemistTool_Expertise = table.Column<bool>(type: "INTEGER", nullable: false),
+                    AlchemistTool_Modifier = table.Column<int>(type: "INTEGER", nullable: false),
+                    HerbalismTool_Proficiency = table.Column<bool>(type: "INTEGER", nullable: false),
+                    HerbalismTool_Expertise = table.Column<bool>(type: "INTEGER", nullable: false),
+                    HerbalismTool_Modifier = table.Column<int>(type: "INTEGER", nullable: false),
+                    PoisonerTool_Proficiency = table.Column<bool>(type: "INTEGER", nullable: false),
+                    PoisonerTool_Expertise = table.Column<bool>(type: "INTEGER", nullable: false),
+                    PoisonerTool_Modifier = table.Column<int>(type: "INTEGER", nullable: false),
+                    Bag_Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Bag_Herbs = table.Column<string>(type: "TEXT", nullable: false),
+                    Bag_Potions = table.Column<string>(type: "TEXT", nullable: false),
+                    Bag_Poisons = table.Column<string>(type: "TEXT", nullable: false),
+                    Bag_Coins = table.Column<int>(type: "INTEGER", nullable: false),
+                    SelectedBy = table.Column<Guid>(type: "TEXT", nullable: true),
+                    RowVersion = table.Column<byte[]>(type: "BLOB", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PlayerCharacters", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_PlayerCharacters_AspNetUsers_OwnerId",
+                        column: x => x.OwnerId,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "Id");
+                });
+
             migrationBuilder.CreateIndex(
                 name: "IX_AspNetRoleClaims_RoleId",
                 table: "AspNetRoleClaims",
@@ -188,10 +286,31 @@ namespace PotionCraft.Repository.Migrations
                 column: "NormalizedEmail");
 
             migrationBuilder.CreateIndex(
+                name: "IX_AspNetUsers_MasterId",
+                table: "AspNetUsers",
+                column: "MasterId");
+
+            migrationBuilder.CreateIndex(
                 name: "UserNameIndex",
                 table: "AspNetUsers",
                 column: "NormalizedUserName",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_CharacterAuditEvents_CharacterId_OperationId",
+                table: "CharacterAuditEvents",
+                columns: new[] { "CharacterId", "OperationId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PlayerCharacters_Name",
+                table: "PlayerCharacters",
+                column: "Name",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PlayerCharacters_OwnerId",
+                table: "PlayerCharacters",
+                column: "OwnerId");
         }
 
         /// <inheritdoc />
@@ -211,6 +330,15 @@ namespace PotionCraft.Repository.Migrations
 
             migrationBuilder.DropTable(
                 name: "AspNetUserTokens");
+
+            migrationBuilder.DropTable(
+                name: "CharacterAuditEvents");
+
+            migrationBuilder.DropTable(
+                name: "Herbs");
+
+            migrationBuilder.DropTable(
+                name: "PlayerCharacters");
 
             migrationBuilder.DropTable(
                 name: "AspNetRoles");

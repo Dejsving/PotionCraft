@@ -11,8 +11,8 @@ using PotionCraft.Repository;
 namespace PotionCraft.Repository.Migrations
 {
     [DbContext(typeof(PotionCraftDbContext))]
-    [Migration("20261228165619_AddCharacterOwnership")]
-    partial class AddCharacterOwnership
+    [Migration("20261228181350_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -184,6 +184,9 @@ namespace PotionCraft.Repository.Migrations
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("MasterId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
                         .HasColumnType("TEXT");
@@ -212,6 +215,8 @@ namespace PotionCraft.Repository.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MasterId");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -292,6 +297,9 @@ namespace PotionCraft.Repository.Migrations
                     b.Property<int>("Intelligence")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -321,6 +329,60 @@ namespace PotionCraft.Repository.Migrations
                     b.HasIndex("OwnerId");
 
                     b.ToTable("PlayerCharacters");
+                });
+
+            modelBuilder.Entity("PotionCraft.Repository.CharacterAuditEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AccessContext")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ActorName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CharacterId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Field")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NewValue")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OldValue")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CharacterId", "OperationId");
+
+                    b.ToTable("CharacterAuditEvents");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -374,12 +436,22 @@ namespace PotionCraft.Repository.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("PotionCraft.Contracts.Identity.ApplicationUser", b =>
+                {
+                    b.HasOne("PotionCraft.Contracts.Identity.ApplicationUser", "Master")
+                        .WithMany("Players")
+                        .HasForeignKey("MasterId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Master");
+                });
+
             modelBuilder.Entity("PotionCraft.Contracts.PlayerCharacter", b =>
                 {
                     b.HasOne("PotionCraft.Contracts.Identity.ApplicationUser", "Owner")
                         .WithMany("OwnedCharacters")
                         .HasForeignKey("OwnerId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.ClientNoAction);
 
                     b.OwnsOne("PotionCraft.Contracts.Models.CharacterBag", "Bag", b1 =>
                         {
@@ -496,6 +568,8 @@ namespace PotionCraft.Repository.Migrations
             modelBuilder.Entity("PotionCraft.Contracts.Identity.ApplicationUser", b =>
                 {
                     b.Navigation("OwnedCharacters");
+
+                    b.Navigation("Players");
                 });
 #pragma warning restore 612, 618
         }

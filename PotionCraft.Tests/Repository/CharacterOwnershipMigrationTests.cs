@@ -1,21 +1,19 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using PotionCraft.Repository;
 
 namespace PotionCraft.Tests.Repository;
 
 /// <summary>
-/// Проверки миграции, добавляющей постоянного владельца персонажу.
+/// Проверки стартовой миграции схемы персонажей.
 /// </summary>
 public class CharacterOwnershipMigrationTests
 {
     /// <summary>
-    /// Проверяет, что ранее созданные персонажи остаются без владельца после применения миграции.
+    /// Проверяет наличие единой стартовой миграции и итоговых полей персонажа.
     /// </summary>
     [Fact]
-    public async Task AddCharacterOwnership_ExistingCharacterRemainsUnassigned()
+    public async Task InitialMigration_CreatesCurrentCharacterSchemaWithOptionalOwner()
     {
         await using var connection = new SqliteConnection("DataSource=:memory:");
         await connection.OpenAsync();
@@ -24,41 +22,48 @@ public class CharacterOwnershipMigrationTests
             .Options;
 
         await using var context = new PotionCraftDbContext(options);
-        var migrator = context.Database.GetService<IMigrator>();
-        await migrator.MigrateAsync("20261022195245_AddEmailConfirmationCode");
-        var characterId = Guid.NewGuid();
-        await InsertLegacyCharacterAsync(connection, characterId);
+        await context.Database.MigrateAsync();
 
-        await migrator.MigrateAsync();
+        Assert.Single(context.Database.GetMigrations());
 
-        var migratedCharacter = await context.PlayerCharacters.SingleAsync(character => character.Id == characterId);
-        Assert.Null(migratedCharacter.OwnerId);
-    }
+        await using var tablesCommand = connection.CreateCommand();
+        tablesCommand.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table';";
+        await using var tablesReader = await tablesCommand.ExecuteReaderAsync();
+        var tables = new List<string>();
+        while (await tablesReader.ReadAsync())
+            tables.Add(tablesReader.GetString(0));
+        await tablesReader.DisposeAsync();
 
-    /// <summary>
-    /// Добавляет строку персонажа в схему до появления столбца OwnerId.
-    /// </summary>
-    /// <param name="connection">Открытое соединение SQLite.</param>
-    /// <param name="characterId">Идентификатор тестового персонажа.</param>
-    private static async Task InsertLegacyCharacterAsync(SqliteConnection connection, Guid characterId)
-    {
+        Assert.Contains("AspNetUsers", tables);
+        Assert.Contains("AspNetRoles", tables);
+        Assert.Contains("Herbs", tables);
+        Assert.Contains("CharacterAuditEvents", tables);
+
         await using var command = connection.CreateCommand();
-        command.CommandText = """
-            INSERT INTO PlayerCharacters (
-                Id, Name, Intelligence, Wisdom, ProficiencyBonus, RowVersion,
-                AlchemistTool_Proficiency, AlchemistTool_Expertise, AlchemistTool_Modifier,
-                HerbalismTool_Proficiency, HerbalismTool_Expertise, HerbalismTool_Modifier,
-                PoisonerTool_Proficiency, PoisonerTool_Expertise, PoisonerTool_Modifier,
-                Bag_Id, Bag_Herbs, Bag_Potions, Bag_Poisons, Bag_Coins, SelectedBy
-            ) VALUES (
-                $id, 'Старый персонаж', 10, 10, 2, $rowVersion,
-                0, 0, 0, 0, 0, 0, 0, 0, 0,
-                $bagId, '{}', '{}', '{}', 0, NULL
-            );
-            """;
-        command.Parameters.AddWithValue("$id", characterId);
-        command.Parameters.AddWithValue("$bagId", characterId);
-        command.Parameters.AddWithValue("$rowVersion", new byte[16]);
-        await command.ExecuteNonQueryAsync();
+        command.CommandText = "PRAGMA table_info('PlayerCharacters');";
+        await using var reader = await command.ExecuteReaderAsync();
+        var columns = new List<string>();
+        var ownerIsNullable = false;
+        while (await reader.ReadAsync())
+        {
+            var columnName = reader.GetString(1);
+            columns.Add(columnName);
+            if (columnName == "OwnerId")
+                ownerIsNullable = reader.GetInt32(3) == 0;
+        }
+
+        Assert.Contains("IsDeleted", columns);
+        Assert.True(ownerIsNullable, "OwnerId must be nullable in the initial schema.");
+
+        await reader.DisposeAsync();
+        command.CommandText = "PRAGMA table_info('Herbs');";
+        await using var herbsReader = await command.ExecuteReaderAsync();
+        var herbColumns = new List<string>();
+        while (await herbsReader.ReadAsync())
+            herbColumns.Add(herbsReader.GetString(1));
+
+        Assert.Contains("FormulaDiceCount", herbColumns);
+        Assert.Contains("FormulaPrefix", herbColumns);
+        Assert.Contains("RequiresDmJudgement", herbColumns);
     }
 }

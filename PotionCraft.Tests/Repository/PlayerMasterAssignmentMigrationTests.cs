@@ -1,21 +1,19 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Migrations;
 using PotionCraft.Repository;
 
 namespace PotionCraft.Tests.Repository;
 
 /// <summary>
-/// Проверки миграции связи игроков с Мастерами.
+/// Проверки стартовой схемы связи игроков с Мастерами.
 /// </summary>
 public class PlayerMasterAssignmentMigrationTests
 {
     /// <summary>
-    /// Проверяет, что миграция оставляет старые назначения пустыми и очищает ссылку после удаления Мастера.
+    /// Проверяет, что стартовая схема позволяет назначать Мастера и очищает ссылку при его удалении.
     /// </summary>
     [Fact]
-    public async Task AssignPlayersToMasters_ExistingUsersRemainUnassignedAndMasterDeletionClearsLink()
+    public async Task InitialMigration_MasterDeletionClearsPlayerAssignment()
     {
         await using var connection = new SqliteConnection("DataSource=:memory:");
         await connection.OpenAsync();
@@ -24,15 +22,14 @@ public class PlayerMasterAssignmentMigrationTests
             .Options;
 
         await using var context = new PotionCraftDbContext(options);
-        var migrator = context.Database.GetService<IMigrator>();
-        await migrator.MigrateAsync("20261228165619_AddCharacterOwnership");
+        await context.Database.MigrateAsync();
+        Assert.Single(context.Database.GetMigrations());
 
         var playerId = Guid.NewGuid();
         var masterId = Guid.NewGuid();
-        await InsertLegacyUserAsync(connection, playerId);
-        await InsertLegacyUserAsync(connection, masterId);
+        await InsertUserAsync(connection, playerId);
+        await InsertUserAsync(connection, masterId);
 
-        await migrator.MigrateAsync();
         Assert.Null(await ReadMasterIdAsync(connection, playerId));
 
         await using (var assign = connection.CreateCommand())
@@ -54,11 +51,11 @@ public class PlayerMasterAssignmentMigrationTests
     }
 
     /// <summary>
-    /// Добавляет учетную запись в схему до появления связи с Мастером.
+    /// Добавляет учетную запись в пустую стартовую схему.
     /// </summary>
     /// <param name="connection">Открытое соединение SQLite.</param>
     /// <param name="userId">Идентификатор учетной записи.</param>
-    private static async Task InsertLegacyUserAsync(SqliteConnection connection, Guid userId)
+    private static async Task InsertUserAsync(SqliteConnection connection, Guid userId)
     {
         await using var command = connection.CreateCommand();
         command.CommandText = """
