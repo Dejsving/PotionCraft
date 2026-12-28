@@ -9,6 +9,7 @@ import { AlchemyPage } from './pages/AlchemyPage'
 import { HerbsPage } from './pages/HerbsPage'
 import { ShopPage } from './pages/ShopPage'
 import { SourceAndIdeaPage } from './pages/SourceAndIdeaPage'
+import { RulesChangesPage } from './pages/RulesChangesPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { LoginPage } from './pages/auth/LoginPage'
 import { RegisterPage } from './pages/auth/RegisterPage'
@@ -35,6 +36,7 @@ function App() {
           <Route path="herbs" element={<HerbsPage />} />
           <Route path="shop" element={<ShopPage />} />
           <Route path="source-and-idea" element={<SourceAndIdeaPage />} />
+          <Route path="rules-changes" element={<RulesChangesPage />} />
           <Route element={<RequireRole role="Admin" />}>
             <Route path="admin/users" element={<AdminUsersPage />} />
           </Route>

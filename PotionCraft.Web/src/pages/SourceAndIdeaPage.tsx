@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom'
+
+/** Страница описания источника правил и идеи проекта. */
 export function SourceAndIdeaPage() {
   return (
     <div className="mx-auto max-w-3xl">
@@ -30,6 +33,16 @@ export function SourceAndIdeaPage() {
         >
           тут
         </a>
+        .
+      </p>
+      <p className="mt-6 border-t border-slate-200 pt-4 text-slate-700">
+        Правила статьи адаптированы для удобства массового сбора и торговли.{' '}
+        <Link
+          to="/rules-changes"
+          className="font-semibold text-violet-700 hover:underline"
+        >
+          Посмотреть описание изменений и ожидаемого функционала
+        </Link>
         .
       </p>
     </div>

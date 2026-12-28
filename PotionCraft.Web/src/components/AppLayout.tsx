@@ -16,6 +16,7 @@ const NAV_LINKS = [
   { to: '/herbs', label: 'Травы' },
   { to: '/shop', label: 'Магазин' },
   { to: '/source-and-idea', label: 'Источник и идея' },
+  { to: '/rules-changes', label: 'Изменения правил' },
   { to: '/admin/users', label: 'Пользователи', adminOnly: true },
 ]
 
