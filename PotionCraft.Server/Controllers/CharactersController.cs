@@ -83,11 +83,11 @@ namespace PotionCraft.Server.Controllers
         }
 
         /// <summary>
-        /// Создаёт персонажа, автоматически назначая его владельцем текущего игрока.
+        /// Создаёт персонажа, автоматически назначая его владельцем текущего пользователя.
         /// </summary>
         /// <param name="request">Характеристики и владения инструментами нового персонажа.</param>
         [HttpPost]
-        [Authorize(Roles = UserRoles.Player)]
+        [Authorize(Roles = UserRoles.Player + "," + UserRoles.Master + "," + UserRoles.Admin)]
         public async Task<IActionResult> Create([FromBody] CreateCharacterRequest request)
         {
             var ownerId = User.GetUserId();

@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using PotionCraft.Contracts.Identity;
 using PotionCraft.Repository;
-using PotionCraft.Repository.Abstraction;
 using PotionCraft.Server.Extensions;
 using PotionCraft.Server.Services.Identity;
 
@@ -77,9 +76,6 @@ namespace PotionCraft.Server.Controllers
         /// <summary>Менеджер пользователей.</summary>
         private readonly UserManager<ApplicationUser> _userManager;
 
-        /// <summary>Репозиторий для проверки постоянных владельцев персонажей.</summary>
-        private readonly IPlayerCharacterRepository _characterRepository;
-
         /// <summary>Контекст базы данных для связи игроков с Мастерами.</summary>
         private readonly PotionCraftDbContext _dbContext;
 
@@ -87,15 +83,12 @@ namespace PotionCraft.Server.Controllers
         /// Создаёт контроллер пользователей.
         /// </summary>
         /// <param name="userManager">Менеджер пользователей.</param>
-        /// <param name="characterRepository">Репозиторий персонажей.</param>
         /// <param name="dbContext">Контекст базы данных.</param>
         public UsersController(
             UserManager<ApplicationUser> userManager,
-            IPlayerCharacterRepository characterRepository,
             PotionCraftDbContext dbContext)
         {
             _userManager = userManager;
-            _characterRepository = characterRepository;
             _dbContext = dbContext;
         }
 
@@ -216,15 +209,6 @@ namespace PotionCraft.Server.Controllers
             var user = await _userManager.FindByIdAsync(id.ToString());
             if (user == null)
                 return NotFound(new { message = "Пользователь не найден." });
-
-            if (request.Role != UserRoles.Player
-                && await _characterRepository.HasOwnedCharactersAsync(user.Id))
-            {
-                return BadRequest(new
-                {
-                    message = "Сначала переназначьте персонажей пользователя, прежде чем менять его роль."
-                });
-            }
 
             if (User.GetUserId() == id && request.Role != UserRoles.Admin)
                 return BadRequest(new { message = "Нельзя снять с себя роль администратора." });

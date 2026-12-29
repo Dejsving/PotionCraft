@@ -49,7 +49,7 @@ export function SelectCharacterPage() {
             Выберите персонажа для сбора трав, алхимии и торговли.
           </p>
         </div>
-        {currentUser?.roles.includes('Player') && (
+        {currentUser?.roles.some((role) => ['Player', 'Master', 'Admin'].includes(role)) && (
           <Link
             to="/characters/create"
             className="rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
@@ -93,7 +93,7 @@ export function SelectCharacterPage() {
       {!charactersQuery.isFetching && !charactersQuery.isError && charactersQuery.data?.length === 0 && (
         <p className="border-y border-slate-200 py-8 text-center text-slate-600">
           Доступных персонажей пока нет.
-          {currentUser?.roles.includes('Player') && ' Создайте первого персонажа.'}
+          {currentUser?.roles.some((role) => ['Player', 'Master', 'Admin'].includes(role)) && ' Создайте первого персонажа.'}
         </p>
       )}
 

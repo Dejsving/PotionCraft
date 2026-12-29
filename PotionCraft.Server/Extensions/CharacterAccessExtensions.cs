@@ -11,7 +11,7 @@ namespace PotionCraft.Server.Extensions;
 public static class CharacterAccessExtensions
 {
     /// <summary>
-    /// Проверяет доступ администратора, владельца-игрока или мастера к назначенному персонажу.
+    /// Проверяет доступ администратора, владельца или мастера к назначенному персонажу.
     /// </summary>
     /// <param name="user">Текущий пользователь запроса.</param>
     /// <param name="character">Проверяемый персонаж.</param>
@@ -29,6 +29,6 @@ public static class CharacterAccessExtensions
         return user.IsInRole(UserRoles.Master)
             && user.GetUserId() is Guid masterId
             && character.OwnerId is Guid ownerId
-            && await repository.IsPlayerAssignedToMasterAsync(ownerId, masterId);
+            && (ownerId == masterId || await repository.IsPlayerAssignedToMasterAsync(ownerId, masterId));
     }
 }

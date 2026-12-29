@@ -16,7 +16,7 @@ namespace PotionCraft.Repository.Abstraction
         /// <summary>Получить персонажей, постоянно принадлежащих указанному пользователю.</summary>
         Task<List<PlayerCharacter>> GetByOwnerIdAsync(Guid ownerId);
 
-        /// <summary>Получить персонажей игроков, назначенных указанному Мастеру.</summary>
+        /// <summary>Получить собственных персонажей Мастера и персонажей назначенных ему игроков.</summary>
         Task<List<PlayerCharacter>> GetByMasterIdAsync(Guid masterId);
 
         /// <summary>Проверить актуальное назначение игрока указанному Мастеру.</summary>
@@ -24,9 +24,6 @@ namespace PotionCraft.Repository.Abstraction
 
         /// <summary>Назначить персонажу указанного постоянного владельца.</summary>
         Task<bool> SetOwnerAsync(Guid characterId, Guid ownerId);
-
-        /// <summary>Проверить, владеет ли пользователь хотя бы одним персонажем.</summary>
-        Task<bool> HasOwnedCharactersAsync(Guid ownerId);
 
         /// <summary>Добавить нового персонажа.</summary>
         Task AddAsync(PlayerCharacter character);

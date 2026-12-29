@@ -146,7 +146,7 @@ public sealed class AccountControllerTests : IDisposable
     {
         var (master, code) = await CreateInvitationAsync();
         var admin = await _host.CreateUserAsync("admin", "admin@example.com", "password123", UserRoles.Admin);
-        var controller = new UsersController(_host.UserManager, new PlayerCharacterRepository(Db), Db)
+        var controller = new UsersController(_host.UserManager, Db)
         {
             ControllerContext = _host.CreateControllerContext(IdentityTestHost.CreatePrincipal(admin.Id, UserRoles.Admin))
         };

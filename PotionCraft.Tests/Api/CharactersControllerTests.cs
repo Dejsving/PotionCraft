@@ -274,17 +274,18 @@ public class CharactersControllerTests
     }
 
     /// <summary>
-    /// Проверяет, что API создания персонажа защищён серверной ролью Player.
+    /// Проверяет, что создавать персонажей могут игрок, мастер и администратор.
     /// </summary>
     [Fact]
-    public void Create_RequiresPlayerRole()
+    public void Create_RequiresSupportedRole()
     {
         var authorizeAttribute = typeof(CharactersController)
             .GetMethod(nameof(CharactersController.Create))!
             .GetCustomAttribute<AuthorizeAttribute>();
 
         Assert.NotNull(authorizeAttribute);
-        Assert.Equal(UserRoles.Player, authorizeAttribute.Roles);
+        Assert.Equal(new[] { UserRoles.Player, UserRoles.Master, UserRoles.Admin },
+            authorizeAttribute.Roles!.Split(','));
     }
 
     /// <summary>Создаёт корректный запрос с граничными значениями параметров.</summary>

@@ -92,7 +92,8 @@ namespace PotionCraft.Repository.Repositories
         public async Task<List<PlayerCharacter>> GetByMasterIdAsync(Guid masterId)
         {
             return await _context.PlayerCharacters
-                .Where(character => character.Owner != null && character.Owner.MasterId == masterId)
+                .Where(character => character.OwnerId == masterId
+                    || (character.Owner != null && character.Owner.MasterId == masterId))
                 .ToListAsync();
         }
 
@@ -115,12 +116,6 @@ namespace PotionCraft.Repository.Repositories
             character.OwnerId = ownerId;
             await _context.SaveChangesAsync();
             return true;
-        }
-
-        /// <inheritdoc />
-        public async Task<bool> HasOwnedCharactersAsync(Guid ownerId)
-        {
-            return await _context.PlayerCharacters.IgnoreQueryFilters().AnyAsync(character => character.OwnerId == ownerId);
         }
 
         public async Task AddAsync(PlayerCharacter character)
@@ -171,7 +166,7 @@ namespace PotionCraft.Repository.Repositories
             var previous = await _context.PlayerCharacters
                 .FirstOrDefaultAsync(c => c.SelectedBy == playerId && c.Id != characterId
                     && (isAdmin || (isMaster
-                        ? c.Owner != null && c.Owner.MasterId == playerId
+                        ? c.OwnerId == playerId || (c.Owner != null && c.Owner.MasterId == playerId)
                         : c.OwnerId == playerId)));
             if (previous != null)
                 previous.SelectedBy = null;

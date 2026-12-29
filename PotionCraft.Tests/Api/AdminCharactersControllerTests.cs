@@ -8,6 +8,7 @@ using PotionCraft.Contracts.Identity;
 using PotionCraft.Repository;
 using PotionCraft.Repository.Repositories;
 using PotionCraft.Server.Controllers;
+using PotionCraft.Server.Services.Identity;
 using PotionCraft.Tests.Infrastructure;
 using System.Text.Json;
 
@@ -104,15 +105,40 @@ public class AdminCharactersControllerTests : IDisposable
     }
 
     /// <summary>
-    /// Проверяет, что назначить владельцем пользователя без роли игрока нельзя.
+    /// Проверяет назначение персонажа мастеру или администратору.
     /// </summary>
-    [Fact]
-    public async Task SetOwner_NonPlayerAccount_Returns400()
+    [Theory]
+    [InlineData(UserRoles.Master)]
+    [InlineData(UserRoles.Admin)]
+    public async Task SetOwner_MasterOrAdmin_AssignsOwner(string role)
     {
         var character = new PlayerCharacter { Id = Guid.NewGuid(), Name = "Герой" };
         await _characterRepository.AddAsync(character);
+        var owner = role == UserRoles.Master ? _master : _admin;
 
-        var result = await _controller.SetOwner(character.Id, new SetCharacterOwnerRequest(_master.Id));
+        var result = await _controller.SetOwner(character.Id, new SetCharacterOwnerRequest(owner.Id));
+
+        Assert.IsType<NoContentResult>(result);
+        Assert.Equal(owner.Id, (await _characterRepository.GetByIdAsync(character.Id))!.OwnerId);
+    }
+
+    /// <summary>Проверяет отказ при назначении несуществующего, служебного пользователя или пользователя без роли.</summary>
+    [Theory]
+    [InlineData("unknown")]
+    [InlineData("system")]
+    [InlineData("no-role")]
+    public async Task SetOwner_IneligibleUser_Returns400(string kind)
+    {
+        var character = new PlayerCharacter { Id = Guid.NewGuid(), Name = "Герой" };
+        await _characterRepository.AddAsync(character);
+        var ownerId = kind switch
+        {
+            "system" => (await SystemAuditActor.GetOrCreateAsync(_host.UserManager)).Id,
+            "no-role" => (await _host.CreateUserAsync("no-role", "no-role@example.com", "password123")).Id,
+            _ => Guid.NewGuid()
+        };
+
+        var result = await _controller.SetOwner(character.Id, new SetCharacterOwnerRequest(ownerId));
 
         Assert.IsType<BadRequestObjectResult>(result);
         Assert.Null((await _characterRepository.GetByIdAsync(character.Id))!.OwnerId);

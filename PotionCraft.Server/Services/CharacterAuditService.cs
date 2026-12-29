@@ -69,7 +69,8 @@ public sealed class CharacterAuditService : ICharacterAuditService
         if (access == "Owner")
             query = query.Where(character => character.OwnerId == actorId);
         else if (access == "Master")
-            query = query.Where(character => character.Owner != null && character.Owner.MasterId == actorId);
+            query = query.Where(character => character.OwnerId == actorId
+                || (character.Owner != null && character.Owner.MasterId == actorId));
         return await query.OrderBy(character => character.Name).ToListAsync(cancellationToken);
     }
 
@@ -199,7 +200,7 @@ public sealed class CharacterAuditService : ICharacterAuditService
             return null;
         if (access == "Admin" || (access == "Owner" && character.OwnerId == actorId)
             || (access == "Master" && character.OwnerId is Guid ownerId
-                && await _characters.IsPlayerAssignedToMasterAsync(ownerId, actorId.Value)))
+                && (ownerId == actorId || await _characters.IsPlayerAssignedToMasterAsync(ownerId, actorId.Value))))
             return character;
         return null;
     }

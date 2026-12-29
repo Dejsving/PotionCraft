@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using PotionCraft.Contracts;
 using PotionCraft.Contracts.Identity;
 using PotionCraft.Repository.Abstraction;
+using PotionCraft.Server.Services.Identity;
 
 namespace PotionCraft.Server.Controllers;
 
@@ -32,16 +33,17 @@ public class AdminCharactersController : ControllerBase
     }
 
     /// <summary>
-    /// Назначает персонажу учетную запись игрока постоянным владельцем.
+    /// Назначает персонажу учетную запись пользователя постоянным владельцем.
     /// </summary>
     /// <param name="id">Идентификатор персонажа.</param>
-    /// <param name="request">Идентификатор игрока-владельца.</param>
+    /// <param name="request">Идентификатор пользователя-владельца.</param>
     [HttpPut("{id:guid}/owner")]
     public async Task<IActionResult> SetOwner(Guid id, [FromBody] SetCharacterOwnerRequest request)
     {
         var owner = await _userManager.FindByIdAsync(request.OwnerId.ToString());
-        if (owner == null || !await _userManager.IsInRoleAsync(owner, UserRoles.Player))
-            return BadRequest(new { message = "Владельцем можно назначить только пользователя с ролью «Игрок»." });
+        if (owner == null || owner.Id == SystemAuditActor.Id
+            || !(await _userManager.GetRolesAsync(owner)).Any(UserRoles.All.Contains))
+            return BadRequest(new { message = "Владельцем можно назначить только игрока, мастера или администратора." });
 
         var updated = await _characterRepository.SetOwnerAsync(id, owner.Id);
         if (!updated)
@@ -54,5 +56,5 @@ public class AdminCharactersController : ControllerBase
 /// <summary>
 /// Запрос на назначение постоянного владельца персонажа.
 /// </summary>
-/// <param name="OwnerId">Идентификатор пользователя с ролью игрока.</param>
+/// <param name="OwnerId">Идентификатор игрока, мастера или администратора.</param>
 public record SetCharacterOwnerRequest(Guid OwnerId);

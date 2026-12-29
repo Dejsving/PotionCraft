@@ -183,6 +183,66 @@ public class CharacterAccessTests : IDisposable
         Assert.Equal(2, Assert.IsType<List<PlayerCharacter>>(Assert.IsType<OkObjectResult>(await controller.GetAll()).Value).Count);
     }
 
+    /// <summary>Проверяет доступ мастера к собственному персонажу и переключение между ним и персонажем игрока.</summary>
+    [Fact]
+    public async Task Master_OwnCharacter_IsAccessibleAndSwitchingReleasesPrevious()
+    {
+        var own = new PlayerCharacter { Id = Guid.NewGuid(), Name = "Персонаж мастера", OwnerId = _master.Id };
+        _db.PlayerCharacters.Add(own);
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+        var controller = new CharactersController(_repository)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
+                {
+                    User = IdentityTestHost.CreatePrincipal(_master.Id, UserRoles.Master)
+                }
+            }
+        };
+
+        var listed = Assert.IsType<List<PlayerCharacter>>(Assert.IsType<OkObjectResult>(await controller.GetAll()).Value);
+        Assert.Contains(listed, character => character.Id == own.Id);
+        Assert.Contains(listed, character => character.Id == _character.Id);
+        Assert.IsType<OkObjectResult>(await controller.GetBag(own.Id));
+        Assert.IsType<OkObjectResult>(await controller.Select(own.Id));
+        Assert.IsType<OkObjectResult>(await controller.Select(_character.Id));
+        _db.ChangeTracker.Clear();
+        Assert.Null((await _repository.GetByIdAsync(own.Id))!.SelectedBy);
+        Assert.Equal(_master.Id, (await _repository.GetByIdAsync(_character.Id))!.SelectedBy);
+        Assert.IsType<OkObjectResult>(await controller.Select(own.Id));
+        _db.ChangeTracker.Clear();
+        Assert.Null((await _repository.GetByIdAsync(_character.Id))!.SelectedBy);
+        Assert.Equal(_master.Id, (await _repository.GetByIdAsync(own.Id))!.SelectedBy);
+    }
+
+    /// <summary>Проверяет, что созданный персонаж принадлежит мастеру или администратору и доступен создателю.</summary>
+    [Theory]
+    [InlineData(UserRoles.Master)]
+    [InlineData(UserRoles.Admin)]
+    public async Task Create_MasterOrAdmin_CreatesAccessibleOwnCharacter(string role)
+    {
+        var userId = role == UserRoles.Master ? _master.Id : _admin.Id;
+        var controller = new CharactersController(_repository)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
+                {
+                    User = IdentityTestHost.CreatePrincipal(userId, role)
+                }
+            }
+        };
+        var request = new CreateCharacterRequest("Новый герой", 10, 10, 2, 0, 0, 0, 0, 0, 0);
+
+        var character = Assert.IsType<PlayerCharacter>(Assert.IsType<OkObjectResult>(await controller.Create(request)).Value);
+        Assert.Equal(userId, character.OwnerId);
+        Assert.Contains(Assert.IsType<List<PlayerCharacter>>(Assert.IsType<OkObjectResult>(await controller.GetAll()).Value),
+            item => item.Id == character.Id);
+        Assert.IsType<OkObjectResult>(await controller.Select(character.Id));
+    }
+
     /// <summary>Проверяет редактирование по общей матрице доступа и сохранение остальных данных.</summary>
     [Theory]
     [InlineData("owner", false, true)]

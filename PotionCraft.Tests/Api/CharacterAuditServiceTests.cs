@@ -115,6 +115,31 @@ public sealed class CharacterAuditServiceTests
             && item.OldValue == "true" && item.NewValue == "false");
     }
 
+    /// <summary>Проверяет историю, удаление и восстановление собственного персонажа мастера.</summary>
+    [Fact]
+    public async Task Master_OwnCharacter_CanReadHistoryDeleteAndRestore()
+    {
+        using var host = new IdentityTestHost();
+        var master = await host.CreateUserAsync("master", "master@example.test", "password", UserRoles.Master);
+        var stranger = await host.CreateUserAsync("stranger", "stranger@example.test", "password", UserRoles.Master);
+        var db = host.Services.GetRequiredService<PotionCraftDbContext>();
+        var character = new PlayerCharacter { Id = Guid.NewGuid(), OwnerId = master.Id, Name = "Герой мастера" };
+        db.PlayerCharacters.Add(character);
+        await db.SaveChangesAsync();
+        var service = new CharacterAuditService(db, new PlayerCharacterRepository(db), host.UserManager);
+        var principal = IdentityTestHost.CreatePrincipal(master.Id, UserRoles.Master);
+        var other = IdentityTestHost.CreatePrincipal(stranger.Id, UserRoles.Master);
+
+        Assert.NotEmpty((await service.GetHistoryAsync(principal, character.Id, default))!);
+        Assert.Null(await service.GetHistoryAsync(other, character.Id, default));
+        db.CurrentAuditOperation = Operation(master.Id, "Delete");
+        Assert.Equal(CharacterAuditResult.Success, await service.DeleteAsync(principal, character.Id, default));
+        Assert.Contains((await service.GetDeletedAsync(principal, default))!, item => item.Id == character.Id);
+        Assert.DoesNotContain((await service.GetDeletedAsync(other, default))!, item => item.Id == character.Id);
+        db.CurrentAuditOperation = Operation(master.Id, "Restore");
+        Assert.Equal(CharacterAuditResult.Success, await service.RestoreAsync(principal, character.Id, default));
+    }
+
     /// <summary>Проверяет отдельную запись отката и защиту от перезаписи последующих изменений.</summary>
     [Fact]
     public async Task Rollback_CreatesNewEventsAndRejectsChangedCurrentState()

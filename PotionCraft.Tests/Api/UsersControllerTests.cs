@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using PotionCraft.Contracts;
 using PotionCraft.Contracts.Identity;
 using PotionCraft.Repository;
-using PotionCraft.Repository.Repositories;
 using PotionCraft.Server.Controllers;
 using PotionCraft.Tests.Infrastructure;
 
@@ -36,7 +35,6 @@ public class UsersControllerTests : IDisposable
 
         _controller = new UsersController(
             _host.UserManager,
-            new PlayerCharacterRepository(_host.Services.GetRequiredService<PotionCraftDbContext>()),
             _host.Services.GetRequiredService<PotionCraftDbContext>())
         {
             ControllerContext = _host.CreateControllerContext(IdentityTestHost.CreatePrincipal(_adminId, UserRoles.Admin))
@@ -127,12 +125,17 @@ public class UsersControllerTests : IDisposable
     }
 
     /// <summary>
-    /// Проверяет, что роль владельца нельзя изменить, пока у него есть персонажи.
+    /// Проверяет сохранение владельца персонажа при смене роли.
     /// </summary>
-    [Fact]
-    public async Task SetRole_OwnerHasCharacters_Returns400AndKeepsPlayerRole()
+    [Theory]
+    [InlineData(UserRoles.Player, UserRoles.Master)]
+    [InlineData(UserRoles.Player, UserRoles.Admin)]
+    [InlineData(UserRoles.Master, UserRoles.Player)]
+    [InlineData(UserRoles.Master, UserRoles.Admin)]
+    [InlineData(UserRoles.Admin, UserRoles.Master)]
+    public async Task SetRole_OwnerHasCharacters_PreservesOwnership(string oldRole, string role)
     {
-        var player = await _host.CreateUserAsync("hero", "hero@example.com", "password123", UserRoles.Player);
+        var player = await _host.CreateUserAsync("hero", "hero@example.com", "password123", oldRole);
         var context = _host.Services.GetRequiredService<PotionCraftDbContext>();
         await context.PlayerCharacters.AddAsync(new PlayerCharacter
         {
@@ -142,10 +145,11 @@ public class UsersControllerTests : IDisposable
         });
         await context.SaveChangesAsync();
 
-        var result = await _controller.SetRole(player.Id, new SetUserRoleRequest(UserRoles.Master));
+        var result = await _controller.SetRole(player.Id, new SetUserRoleRequest(role));
 
-        Assert.IsType<BadRequestObjectResult>(result);
-        Assert.Equal(new[] { UserRoles.Player }, await _host.UserManager.GetRolesAsync(player));
+        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(new[] { role }, await _host.UserManager.GetRolesAsync(player));
+        Assert.Equal(player.Id, (await context.PlayerCharacters.SingleAsync()).OwnerId);
     }
 
     /// <summary>

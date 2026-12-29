@@ -23,13 +23,15 @@ export function AdminCharactersPage() {
     },
   })
 
-  const players = usersQuery.data?.filter((user) => user.roles.includes('Player')) ?? []
+  const owners = usersQuery.data?.filter((user) =>
+    user.roles.some((role) => ['Player', 'Master', 'Admin'].includes(role)),
+  ) ?? []
 
   return (
     <section>
       <h1 className="mb-2 text-2xl font-bold text-slate-900">Владельцы персонажей</h1>
       <p className="mb-6 text-sm text-slate-600">
-        Персонажи без владельца доступны только администраторам, пока не назначен игрок.
+        Персонажи без владельца доступны только администраторам, пока не назначен владелец.
       </p>
 
       {mutationError && (
@@ -74,7 +76,7 @@ export function AdminCharactersPage() {
                 <CharacterOwnerRow
                   key={character.id}
                   character={character}
-                  players={players}
+                  owners={owners}
                   isUpdating={ownerMutation.isPending && ownerMutation.variables?.characterId === character.id}
                   onAssign={(ownerId) => ownerMutation.mutate({ characterId: character.id, ownerId })}
                 />
@@ -92,14 +94,14 @@ export function AdminCharactersPage() {
 
 interface CharacterOwnerRowProps {
   character: PlayerCharacter
-  players: UserSummary[]
+  owners: UserSummary[]
   isUpdating: boolean
   onAssign: (ownerId: string) => void
 }
 
-function CharacterOwnerRow({ character, players, isUpdating, onAssign }: CharacterOwnerRowProps) {
-  const currentOwnerIsPlayer = players.some((player) => player.id === character.ownerId)
-  const selectedOwnerId = currentOwnerIsPlayer ? character.ownerId ?? '' : ''
+function CharacterOwnerRow({ character, owners, isUpdating, onAssign }: CharacterOwnerRowProps) {
+  const currentOwnerExists = owners.some((owner) => owner.id === character.ownerId)
+  const selectedOwnerId = currentOwnerExists ? character.ownerId ?? '' : ''
 
   return (
     <tr>
@@ -118,11 +120,11 @@ function CharacterOwnerRow({ character, players, isUpdating, onAssign }: Charact
           }}
         >
           <option value="" disabled>
-            {character.ownerId ? 'Владелец не является игроком' : 'Без владельца — только Admin'}
+            {character.ownerId ? 'Владелец недоступен для назначения' : 'Без владельца — только Admin'}
           </option>
-          {players.map((player) => (
-            <option key={player.id} value={player.id}>
-              {player.userName} ({player.email})
+          {owners.map((owner) => (
+            <option key={owner.id} value={owner.id}>
+              {owner.userName} ({owner.email})
             </option>
           ))}
         </select>

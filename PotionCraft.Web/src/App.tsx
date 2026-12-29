@@ -37,9 +37,7 @@ function App() {
           <Route path="characters/:id/edit" element={<EditCharacterPage />} />
           <Route path="characters/:id/audit" element={<CharacterHistoryPage />} />
           <Route path="account" element={<AccountPage />} />
-          <Route element={<RequireRole role="Player" />}>
-            <Route path="characters/create" element={<CreateCharacterPage />} />
-          </Route>
+          <Route path="characters/create" element={<CreateCharacterPage />} />
           <Route path="gathering" element={<GatheringPage />} />
           <Route path="alchemy" element={<AlchemyPage />} />
           <Route path="herbs" element={<HerbsPage />} />
