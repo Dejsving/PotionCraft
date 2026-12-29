@@ -348,6 +348,7 @@ public class PlayerCharacterRepositoryBagTests : IDisposable
                                 Quantity = 10
                             }
                         }
+
                     }
                 }
             };
@@ -395,5 +396,79 @@ public class PlayerCharacterRepositoryBagTests : IDisposable
             Assert.Equal(3, saved.Bag.Herbs[herbId].Quantity);
             Assert.Equal(2, saved.Bag.Herbs[newHerbId].Quantity);
         }
+    }
+
+    /// <summary>
+    /// Проверяет объединение старых результатов со справочником и сохранение последующей продажи.
+    /// </summary>
+    [Theory]
+    [InlineData("Высушенная Эфедра", "Сушеная Эфедра")]
+    [InlineData("Сетопыль шляпки", "Светопыль шляпки")]
+    public async Task GetByIdAsync_LegacyGatheringResults_MergesAndPersists(string oldName, string name)
+    {
+        var canonical = new Herb { Name = name, Rarity = RarityEnum.Unusual };
+        var unrelated = new Herb { Name = "Другая трава" };
+        var character = new PlayerCharacter { Name = "Собиратель" };
+        character.Bag.Herbs[canonical.Id] = new GatheringResult { Herb = canonical, Quantity = 4 };
+        character.Bag.Herbs[unrelated.Id] = new GatheringResult { Herb = unrelated, Quantity = 2 };
+        foreach (var quantity in new[] { 1, 2, 4, 3, 1, 4, 4 })
+        {
+            var oldHerb = new Herb { Name = oldName };
+            character.Bag.Herbs[oldHerb.Id] = new GatheringResult { Herb = oldHerb, Quantity = quantity };
+        }
+
+        await using (var ctx = CreateSqliteContext())
+        {
+            await ctx.Database.EnsureCreatedAsync();
+            ctx.Herbs.AddRange(canonical, unrelated);
+            ctx.PlayerCharacters.Add(character);
+            await ctx.SaveChangesAsync();
+        }
+
+        await using (var ctx = CreateSqliteContext())
+        {
+            var repo = new PlayerCharacterRepository(ctx);
+            var loaded = (await repo.GetByIdAsync(character.Id))!;
+
+            Assert.Equal(2, loaded.Bag.Herbs.Count);
+            Assert.Equal(23, loaded.Bag.Herbs[canonical.Id].Quantity);
+            Assert.Equal(canonical.Id, loaded.Bag.Herbs[canonical.Id].Herb!.Id);
+            Assert.Equal(name, loaded.Bag.Herbs[canonical.Id].Herb!.Name);
+            Assert.Equal(2, loaded.Bag.Herbs[unrelated.Id].Quantity);
+
+            loaded.Bag.Herbs[canonical.Id].Quantity -= 3;
+            await repo.UpdateAsync(loaded);
+        }
+
+        await using (var ctx = CreateSqliteContext())
+        {
+            var saved = (await ctx.PlayerCharacters.FindAsync(character.Id))!;
+            Assert.Equal(2, saved.Bag.Herbs.Count);
+            Assert.Equal(20, saved.Bag.Herbs[canonical.Id].Quantity);
+        }
+    }
+
+    /// <summary>
+    /// Проверяет, что травы из справочника не объединяются только из-за старого названия.
+    /// </summary>
+    [Fact]
+    public async Task GetByIdAsync_LegacyNameWithCatalogIdentity_DoesNotMergeDifferentHerbs()
+    {
+        var canonical = new Herb { Name = "Сушеная Эфедра" };
+        var distinct = new Herb { Name = "Высушенная Эфедра" };
+        var character = new PlayerCharacter { Name = "Собиратель" };
+        character.Bag.Herbs[distinct.Id] = new GatheringResult { Herb = distinct, Quantity = 3 };
+
+        await using var ctx = CreateSqliteContext();
+        await ctx.Database.EnsureCreatedAsync();
+        ctx.Herbs.AddRange(canonical, distinct);
+        ctx.PlayerCharacters.Add(character);
+        await ctx.SaveChangesAsync();
+        ctx.ChangeTracker.Clear();
+
+        var loaded = (await new PlayerCharacterRepository(ctx).GetByIdAsync(character.Id))!;
+
+        Assert.Single(loaded.Bag.Herbs);
+        Assert.Equal(3, loaded.Bag.Herbs[distinct.Id].Quantity);
     }
 }

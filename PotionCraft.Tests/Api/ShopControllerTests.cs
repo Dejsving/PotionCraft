@@ -12,6 +12,7 @@ using PotionCraft.Contracts.Services;
 using PotionCraft.Server.Controllers;
 using PotionCraft.Repository;
 using PotionCraft.Repository.Abstraction;
+using PotionCraft.Repository.Repositories;
 using PotionCraft.Tests.Infrastructure;
 
 namespace PotionCraft.Tests.Api;
@@ -119,6 +120,51 @@ public class ShopControllerTests : IDisposable
     }
 
     // ─── GetInventory ─────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Проверяет отображение и продажу объединённых старых результатов сбора через контроллеры.
+    /// </summary>
+    [Fact]
+    public async Task LegacyGatheredHerbs_BagAndTrade_UseCombinedCatalogQuantity()
+    {
+        var herb = CreateHerb("Сушеная Эфедра", RarityEnum.Unusual);
+        var character = CreateCharacter();
+        foreach (var quantity in new[] { 1, 2, 4, 3, 1, 4, 4 })
+        {
+            var oldHerb = new Herb { Name = "Высушенная Эфедра" };
+            character.Bag.Herbs[oldHerb.Id] = new GatheringResult { Herb = oldHerb, Quantity = quantity };
+        }
+
+        _dbContext.Herbs.Add(herb);
+        _dbContext.PlayerCharacters.Add(character);
+        await _dbContext.SaveChangesAsync();
+        _dbContext.ChangeTracker.Clear();
+        _mockHerbRepo.Setup(r => r.GetAllAsync()).ReturnsAsync([herb]);
+
+        var repository = new PlayerCharacterRepository(_dbContext);
+        var characters = new CharactersController(repository) { ControllerContext = _controller.ControllerContext };
+        var shop = new ShopController(_mockHerbRepo.Object, repository, _mockPriceCalculator.Object,
+            _mockInventoryGenerator.Object, _dbContext) { ControllerContext = _controller.ControllerContext };
+
+        var bagResult = Assert.IsType<OkObjectResult>(await characters.GetBag(character.Id));
+        var bag = Assert.IsType<CharacterBag>(bagResult.Value);
+        Assert.Single(bag.Herbs);
+        Assert.Equal(19, bag.Herbs[herb.Id].Quantity);
+
+        var tradeResult = Assert.IsType<OkObjectResult>(await shop.ExecuteTrade(new TradeRequest
+        {
+            CharacterId = character.Id,
+            ItemsToSell = [new TradeItem { ItemId = herb.Id, Category = "herb", Quantity = 3 }]
+        }));
+        var trade = Assert.IsType<TradeResult>(tradeResult.Value);
+        Assert.True(trade.Success);
+        Assert.Equal(16, trade.UpdatedBag!.Herbs[herb.Id].Quantity);
+
+        _dbContext.ChangeTracker.Clear();
+        var saved = (await _dbContext.PlayerCharacters.FindAsync(character.Id))!;
+        Assert.Single(saved.Bag.Herbs);
+        Assert.Equal(16, saved.Bag.Herbs[herb.Id].Quantity);
+    }
 
     /// <summary>
     /// Проверяет, что GetInventory возвращает 200 OK со списком товаров.

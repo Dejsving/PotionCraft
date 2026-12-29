@@ -82,4 +82,30 @@ public class GatheringServiceTests
         // Assert
         Assert.NotEqual("Кровьтрава", result.Herb?.Name);
     }
+
+    /// <summary>
+    /// Проверяет, что сбор использует траву из справочника для обоих вариантов местности.
+    /// </summary>
+    [Theory]
+    [InlineData(TerrainEnum.Deserts, 4, "Сушеная Эфедра")]
+    [InlineData(TerrainEnum.Mountains, 5, "Сушеная Эфедра")]
+    [InlineData(TerrainEnum.Mountains, 10, "Светопыль шляпки")]
+    [InlineData(TerrainEnum.Underdark, 10, "Светопыль шляпки")]
+    public async Task GatherHerbAsync_KnownHerb_ReturnsCatalogIdentity(TerrainEnum terrain, int roll, string name)
+    {
+        var herb = new Herb { Name = name };
+        _herbRepositoryMock.Setup(repo => repo.GetAllAsync()).ReturnsAsync([herb]);
+        _diceRollerMock.Setup(d => d.Roll(It.Is<DiceRoll>(dr => dr.Sides == 6 && dr.Count == 2)))
+            .Returns(roll);
+        _diceRollerMock.Setup(d => d.Roll(It.Is<DiceRoll>(dr => dr.Sides == 100))).Returns(1);
+        _diceRollerMock.Setup(d => d.Roll(It.Is<DiceRoll>(dr => dr.Sides == 4))).Returns(2);
+
+        var first = await _gatheringService.GatherHerbAsync(new GatheringRequest { Terrain = terrain });
+        var second = await _gatheringService.GatherHerbAsync(new GatheringRequest { Terrain = terrain });
+
+        Assert.Same(herb, first.Herb);
+        Assert.Same(herb, second.Herb);
+        Assert.Equal(herb.Id, first.Herb!.Id);
+        Assert.Equal(herb.Id, second.Herb!.Id);
+    }
 }

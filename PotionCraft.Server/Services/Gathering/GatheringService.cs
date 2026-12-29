@@ -58,7 +58,7 @@ public class GatheringService : IGatheringService
         {
             { 2, ("Ко-Глонд", AdditionalRulesEnum.None) },
             { 3, ("Корень Стрела", AdditionalRulesEnum.None) },
-            { 4, ("Высушенная Эфедра", AdditionalRulesEnum.None) },
+            { 4, ("Сушеная Эфедра", AdditionalRulesEnum.None) },
             { 5, ("Сок кактуса", AdditionalRulesEnum.TwoOnly) },
             { 6, ("Повсеместный ингредиент", AdditionalRulesEnum.CheckCommon) },
             { 7, ("Повсеместный ингредиент", AdditionalRulesEnum.CheckCommon) },
@@ -115,12 +115,12 @@ public class GatheringService : IGatheringService
             { 2, ("Дыхание Василиска", AdditionalRulesEnum.None) },
             { 3, ("Замороженные саженцы", AdditionalRulesEnum.TwoOnly) },
             { 4, ("Арктический плющ", AdditionalRulesEnum.TwoOnly) },
-            { 5, ("Высушенная Эфедра", AdditionalRulesEnum.None) },
+            { 5, ("Сушеная Эфедра", AdditionalRulesEnum.None) },
             { 6, ("Повсеместный ингредиент", AdditionalRulesEnum.CheckCommon) },
             { 7, ("Повсеместный ингредиент", AdditionalRulesEnum.CheckCommon) },
             { 8, ("Повсеместный ингредиент", AdditionalRulesEnum.CheckCommon) },
             { 9, ("Цветы Дракуса", AdditionalRulesEnum.None) },
-            { 10, ("Сетопыль шляпки", AdditionalRulesEnum.TwoIfCave) },
+            { 10, ("Светопыль шляпки", AdditionalRulesEnum.TwoIfCave) },
             { 11, ("Каменный вьюн", AdditionalRulesEnum.None) },
             { 12, ("Изначальный бальзам", AdditionalRulesEnum.None) }
         },
@@ -148,7 +148,7 @@ public class GatheringService : IGatheringService
             { 7, ("Фенхелейвый шёлк", AdditionalRulesEnum.None) },
             { 8, ("Дьявольский плющ", AdditionalRulesEnum.None) },
             { 9, ("Кисть Генгкоу", AdditionalRulesEnum.None) },
-            { 10, ("Сетопыль шляпки", AdditionalRulesEnum.TwoOnly) },
+            { 10, ("Светопыль шляпки", AdditionalRulesEnum.TwoOnly) },
             { 11, ("Сияющий синтоцвет", AdditionalRulesEnum.None) },
             { 12, ("Стебли Гифломы", AdditionalRulesEnum.None) }
         }

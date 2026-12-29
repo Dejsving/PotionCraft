@@ -8,6 +8,13 @@ namespace PotionCraft.Repository.Repositories
 {
     public class PlayerCharacterRepository : IPlayerCharacterRepository
     {
+        /// <summary>Старые названия результатов сбора и соответствующие названия в справочнике.</summary>
+        private static readonly Dictionary<string, string> _legacyHerbNames = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Высушенная Эфедра"] = "Сушеная Эфедра",
+            ["Сетопыль шляпки"] = "Светопыль шляпки"
+        };
+
         private readonly PotionCraftDbContext _context;
 
         public PlayerCharacterRepository(PotionCraftDbContext context)
@@ -17,7 +24,55 @@ namespace PotionCraft.Repository.Repositories
 
         public async Task<PlayerCharacter?> GetByIdAsync(Guid id)
         {
-            return await _context.PlayerCharacters.FirstOrDefaultAsync(character => character.Id == id);
+            var character = await _context.PlayerCharacters.FirstOrDefaultAsync(character => character.Id == id);
+            if (character != null && character.Bag.Herbs.Values.Any(
+                    item => item.Herb != null && _legacyHerbNames.ContainsKey(item.Herb.Name)))
+            {
+                var catalog = await _context.Herbs.AsNoTracking().ToListAsync();
+                NormalizeLegacyHerbs(character.Bag, catalog);
+            }
+
+            return character;
+        }
+
+        /// <summary>Объединяет старые результаты сбора с соответствующими травами справочника.</summary>
+        private static void NormalizeLegacyHerbs(CharacterBag bag, List<Herb> catalog)
+        {
+            var catalogIds = catalog.Select(herb => herb.Id).ToHashSet();
+            var herbs = new Dictionary<Guid, GatheringResult>(bag.Herbs);
+
+            foreach (var (id, result) in bag.Herbs)
+            {
+                if (result.Herb == null || catalogIds.Contains(id)
+                    || !_legacyHerbNames.TryGetValue(result.Herb.Name, out var canonicalName))
+                    continue;
+
+                var matches = catalog.Where(herb =>
+                    string.Equals(herb.Name, canonicalName, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (matches.Count != 1)
+                    continue;
+
+                var canonical = matches[0];
+                if (herbs.TryGetValue(canonical.Id, out var existing))
+                {
+                    if (existing.Herb?.Id != canonical.Id)
+                        continue;
+
+                    herbs[canonical.Id] = new GatheringResult
+                    {
+                        Herb = canonical,
+                        Quantity = checked(existing.Quantity + result.Quantity)
+                    };
+                }
+                else
+                {
+                    herbs[canonical.Id] = new GatheringResult { Herb = canonical, Quantity = result.Quantity };
+                }
+
+                herbs.Remove(id);
+            }
+
+            bag.Herbs = herbs;
         }
 
         public async Task<List<PlayerCharacter>> GetAllAsync()
