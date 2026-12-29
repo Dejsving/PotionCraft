@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { updateCharacter } from './characters'
+import { updateCharacter, updateCharacterBagItem } from './characters'
 import { registerAuditReasonHandler } from './auditReason'
 import { apiClient } from './client'
 
@@ -57,6 +57,21 @@ it('не отправляет изменение без причины', async (
     poisonerProficiencyLevel: 0, poisonerToolModifier: 0,
   })).rejects.toThrow('Причина должна содержать')
   expect(fetchMock).not.toHaveBeenCalled()
+})
+
+it('отправляет изменение рюкзака с обязательной причиной', async () => {
+  const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({}), { status: 200 }))
+  vi.stubGlobal('fetch', fetchMock)
+  unregister = registerAuditReasonHandler(async () => 'Награда')
+  const request = { category: 'herb' as const, itemId: 'mint', name: null, quantity: 2, isAdd: true }
+
+  await updateCharacterBagItem('hero', request)
+
+  expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/api/characters/hero/bag/items'), expect.objectContaining({
+    method: 'POST',
+    body: JSON.stringify(request),
+    headers: expect.objectContaining({ 'X-Character-Change-Reason': encodeURIComponent('Награда') }),
+  }))
 })
 
 it.each([

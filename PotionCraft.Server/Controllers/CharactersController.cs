@@ -280,14 +280,24 @@ namespace PotionCraft.Server.Controllers
             if (character == null || !await User.CanAccessCharacterAsync(character, _characterRepository))
                 return NotFound(new { message = "Персонаж не найден" });
 
-            int totalCopperChange = (request.Gold * 100) + (request.Silver * 10) + request.Copper;
+            if (request.Gold < 0 || request.Silver < 0 || request.Copper < 0)
+                return BadRequest(new { message = "Количество монет не может быть отрицательным." });
 
-            if (request.IsAdd)
-                character.Bag.Coins += totalCopperChange;
-            else
-                character.Bag.Coins = Math.Max(0, character.Bag.Coins - totalCopperChange);
+            long totalCopperChange = (long)request.Gold * 100 + (long)request.Silver * 10 + request.Copper;
+            long result = request.IsAdd ? character.Bag.Coins + totalCopperChange : character.Bag.Coins - totalCopperChange;
+            if (totalCopperChange == 0 || result < 0 || result > int.MaxValue)
+                return BadRequest(new { message = "Недопустимое количество монет или недостаточно средств." });
 
-            await _characterRepository.UpdateAsync(character);
+            character.Bag.Coins = (int)result;
+
+            try
+            {
+                await _characterRepository.UpdateAsync(character);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return Conflict(new { message = "Персонаж был изменён. Обновите страницу и повторите попытку." });
+            }
             return Ok(character.Bag);
         }
     }

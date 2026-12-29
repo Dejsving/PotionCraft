@@ -76,3 +76,11 @@ export function updateCharacterCoins(
 ): Promise<CharacterBag> {
   return apiClient.post<CharacterBag>(`/api/characters/${id}/bag/coins`, request)
 }
+
+/** Изменяет содержимое рюкзака персонажа. */
+export function updateCharacterBagItem(
+  id: string,
+  request: { category: 'herb' | 'potion' | 'poison'; itemId: string | null; name: string | null; quantity: number; isAdd: boolean },
+): Promise<CharacterBag> {
+  return apiClient.post<CharacterBag>(`/api/characters/${id}/bag/items`, request)
+}

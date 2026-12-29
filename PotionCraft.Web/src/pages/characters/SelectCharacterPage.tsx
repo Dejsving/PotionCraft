@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../api/client'
-import { deleteCharacter, getCharacters, getDeletedCharacters, restoreCharacter, selectCharacter } from '../../api/characters'
+import { getCharacters, getDeletedCharacters, restoreCharacter, selectCharacter } from '../../api/characters'
 import { canEditListedCharacter } from '../../auth/characterAccess'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { useSessionStore } from '../../store/sessionStore'
@@ -14,7 +14,6 @@ export function SelectCharacterPage() {
   const currentUserId = currentUser?.id ?? ''
   const activeCharacter = useSessionStore((state) => state.activeCharacter)
   const setActiveCharacter = useSessionStore((state) => state.setActiveCharacter)
-  const clearActiveCharacter = useSessionStore((state) => state.clearActiveCharacter)
   const charactersQuery = useQuery({
     queryKey: ['characters'],
     queryFn: getCharacters,
@@ -26,13 +25,6 @@ export function SelectCharacterPage() {
       queryClient.invalidateQueries({ queryKey: ['deletedCharacters'] }),
     ])
   }
-  const deletion = useMutation({
-    mutationFn: deleteCharacter,
-    onSuccess: async (_result, id) => {
-      if (activeCharacter?.id === id) clearActiveCharacter()
-      await refreshCharacters()
-    },
-  })
   const restoration = useMutation({ mutationFn: restoreCharacter, onSuccess: refreshCharacters })
   const selectionMutation = useMutation({
     mutationFn: (characterId: string) => selectCharacter(characterId),
@@ -72,9 +64,9 @@ export function SelectCharacterPage() {
           {selectionError}
         </p>
       )}
-      {(deletion.error || restoration.error) && (
+      {restoration.error && (
         <p role="alert" className="mb-4 text-rose-700">
-          {(deletion.error || restoration.error)?.message}
+          {restoration.error.message}
         </p>
       )}
       {selectionMutation.isSuccess && (
@@ -120,8 +112,6 @@ export function SelectCharacterPage() {
                 selectionMutation.reset()
                 selectionMutation.mutate(character.id)
               }}
-              onDelete={() => deletion.mutate(character.id)}
-              isDeleting={deletion.isPending}
             />
           ))}
         </div>
@@ -156,8 +146,6 @@ interface CharacterCardProps {
   isSelecting: boolean
   isSelectionPending: boolean
   onSelect: () => void
-  onDelete: () => void
-  isDeleting: boolean
 }
 
 function CharacterCard({
@@ -168,8 +156,6 @@ function CharacterCard({
   isSelecting,
   isSelectionPending,
   onSelect,
-  onDelete,
-  isDeleting,
 }: CharacterCardProps) {
   const isSelectedByCurrentPlayer =
     (currentUserId !== '' && character.selectedBy?.toLowerCase() === currentUserId.toLowerCase()) ||
@@ -233,17 +219,8 @@ function CharacterCard({
           to={`/characters/${character.id}/edit`}
           className="mt-3 text-center text-sm font-semibold text-emerald-700 underline underline-offset-2"
         >
-          Редактировать
+          Изменить
         </Link>
-      )}
-      <Link to={`/characters/${character.id}/audit`} className="mt-3 text-center text-sm text-emerald-700 underline">
-        История изменений
-      </Link>
-      {canEdit && (
-        <button type="button" disabled={isDeleting} onClick={onDelete}
-          className="mt-3 text-sm text-rose-700 underline disabled:opacity-70">
-          Удалить персонажа
-        </button>
       )}
     </article>
   )

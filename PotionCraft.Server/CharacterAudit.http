@@ -3,6 +3,7 @@
 @characterId = 00000000-0000-0000-0000-000000000001
 @operationId = 00000000-0000-0000-0000-000000000002
 @reason = Manual%20check
+@herbId = 00000000-0000-0000-0000-000000000003
 
 ### Весь журнал администратора
 GET {{baseUrl}}/api/characters/audit
@@ -34,3 +35,29 @@ X-Character-Change-Reason: {{reason}}
 ### Ошибка: отсутствует причина
 DELETE {{baseUrl}}/api/characters/{{characterId}}
 Cookie: PotionCraft.Auth={{authCookie}}
+
+### Добавление травы в рюкзак
+POST {{baseUrl}}/api/characters/{{characterId}}/bag/items
+Cookie: PotionCraft.Auth={{authCookie}}
+X-Character-Change-Reason: {{reason}}
+Content-Type: application/json
+
+{
+  "category": "herb",
+  "itemId": "{{herbId}}",
+  "quantity": 2,
+  "isAdd": true
+}
+
+### Ошибка: нулевое количество предметов
+POST {{baseUrl}}/api/characters/{{characterId}}/bag/items
+Cookie: PotionCraft.Auth={{authCookie}}
+X-Character-Change-Reason: {{reason}}
+Content-Type: application/json
+
+{
+  "category": "potion",
+  "name": "Настой",
+  "quantity": 0,
+  "isAdd": true
+}

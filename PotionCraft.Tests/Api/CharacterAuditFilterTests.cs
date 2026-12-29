@@ -35,6 +35,7 @@ public sealed class CharacterAuditFilterTests
             db.PlayerCharacters.Add(character);
             await db.SaveChangesAsync();
         }
+
         var filter = new CharacterAuditFilter(db, host.UserManager);
         var request = CreateAction(host, user.Id, UserRoles.Player);
         var descriptor = (ControllerActionDescriptor)request.ActionDescriptor;
@@ -73,6 +74,27 @@ public sealed class CharacterAuditFilterTests
         });
         Assert.Equal(expected, captured!.Reason);
         Assert.Null(request.Result);
+    }
+
+    /// <summary>Проверяет обязательную причину для изменения содержимого рюкзака.</summary>
+    [Fact]
+    public async Task Filter_BagItemWriteRequiresReason()
+    {
+        using var host = new IdentityTestHost();
+        var user = await host.CreateUserAsync("owner", "owner@example.test", "password", UserRoles.Player);
+        var db = host.Services.GetRequiredService<PotionCraftDbContext>();
+        var request = CreateAction(host, user.Id, UserRoles.Player);
+        var descriptor = (ControllerActionDescriptor)request.ActionDescriptor;
+        descriptor.ControllerName = "CharacterBag";
+        descriptor.ActionName = "UpdateItem";
+        var invoked = false;
+        await new CharacterAuditFilter(db, host.UserManager).OnActionExecutionAsync(request, () =>
+        {
+            invoked = true;
+            return Task.FromResult(new ActionExecutedContext(request, [], new object()));
+        });
+        Assert.False(invoked);
+        Assert.IsType<BadRequestObjectResult>(request.Result);
     }
 
     /// <summary>Проверяет серверные actor и идентификатор при разных метках канала.</summary>

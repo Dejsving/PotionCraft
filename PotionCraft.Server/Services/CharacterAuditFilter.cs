@@ -123,6 +123,7 @@ public sealed class CharacterAuditFilter : IAsyncActionFilter
         => (controller, action) switch
         {
             ("Characters", "Create" or "Update" or "Select" or "Deselect" or "UpdateCoins") => true,
+            ("CharacterBag", "UpdateItem") => true,
             ("AdminCharacters", "SetOwner") => true,
             ("CharacterAudit", "Delete" or "Restore" or "Rollback") => true,
             ("Gathering", "Gather") => true,
