@@ -94,8 +94,7 @@ public class AdminCharactersControllerTests : IDisposable
         var firstOwner = Assert.Single(firstEvents, item => item.Field == "OwnerId");
         Assert.Equal("null", firstOwner.OldValue);
         Assert.Equal(JsonSerializer.Serialize(_player.Id), firstOwner.NewValue);
-        Assert.Contains(firstEvents, item => item.Field == "SelectedBy"
-            && item.OldValue == JsonSerializer.Serialize(_player.Id) && item.NewValue == "null");
+        Assert.DoesNotContain(firstEvents, item => item.Field == "SelectedBy");
         var secondOwner = await db.CharacterAuditEvents.AsNoTracking()
             .SingleAsync(item => item.OperationId == secondOperation.OperationId && item.Field == "OwnerId");
         Assert.Equal(JsonSerializer.Serialize(_player.Id), secondOwner.OldValue);

@@ -109,20 +109,23 @@ export function CharacterHistory({ id }: { id: string }) {
               <p className="text-sm">{first.actorName ?? 'Без имени'} · {first.actorId} · {first.accessContext} · {sourceLabels[first.source] ?? first.source}</p>
               <p className="mt-1 text-sm">Причина: {first.reason}</p>
               <p className="break-all text-xs text-slate-500">Операция: {first.operationId}</p>
-              <ul className="mt-3 space-y-2">
-                {events.map((event) => (
-                  <li key={event.id} className="border-t pt-2">
-                    <strong>{event.field}</strong>
-                    <pre className="overflow-auto whitespace-pre-wrap text-xs">Было: {formatValue(event.oldValue, 'отсутствовало')}{'\n'}Стало: {formatValue(event.newValue, 'отсутствует')}</pre>
-                  </li>
-                ))}
-              </ul>
-              {canRollback && (
-                <button type="button" disabled={rollback.isPending} onClick={() => rollback.mutate(first.operationId)}
-                  className="mt-3 text-sm text-emerald-700 underline disabled:opacity-70">
-                  Откатить операцию
-                </button>
-              )}
+              <details className="mt-3 border-t pt-2">
+                <summary className="cursor-pointer text-sm text-emerald-700">Подробности изменений</summary>
+                <ul className="mt-3 space-y-2">
+                  {events.map((event) => (
+                    <li key={event.id} className="border-t pt-2">
+                      <strong>{event.field}</strong>
+                      <pre className="overflow-auto whitespace-pre-wrap text-xs">Было: {formatValue(event.oldValue, 'отсутствовало')}{'\n'}Стало: {formatValue(event.newValue, 'отсутствует')}</pre>
+                    </li>
+                  ))}
+                </ul>
+                {canRollback && (
+                  <button type="button" disabled={rollback.isPending} onClick={() => rollback.mutate(first.operationId)}
+                    className="mt-3 text-sm text-emerald-700 underline disabled:opacity-70">
+                    Откатить операцию
+                  </button>
+                )}
+              </details>
             </article>
           )
         })}

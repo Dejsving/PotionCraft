@@ -30,11 +30,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   )
   const auditHeaders: Record<string, string> = {}
   if (isCharacterWrite) {
-    const reason = (await requestAuditReason())?.trim()
-    if (!reason || reason.length > 500) {
-      throw new ApiError('Причина должна содержать от 1 до 500 символов.', 400)
+    const automaticReason = init?.method === 'POST' && (
+      path === '/api/characters' ||
+      /^\/api\/characters\/[^/]+\/(?:select|deselect)$/.test(path) ||
+      /^\/api\/gathering\/[^/]+$/.test(path) ||
+      path === '/api/shop/trade'
+    )
+    if (!automaticReason) {
+      const reason = (await requestAuditReason())?.trim()
+      if (!reason || reason.length > 500) {
+        throw new ApiError('Причина должна содержать от 1 до 500 символов.', 400)
+      }
+      auditHeaders['X-Character-Change-Reason'] = encodeURIComponent(reason)
     }
-    auditHeaders['X-Character-Change-Reason'] = encodeURIComponent(reason)
     auditHeaders['X-Character-Channel'] = path.startsWith('/api/admin/') || path.startsWith('/api/users/')
       ? 'admin'
       : 'front'

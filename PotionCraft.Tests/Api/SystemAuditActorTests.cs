@@ -11,7 +11,7 @@ namespace PotionCraft.Tests.Api;
 /// <summary>Проверяет системную операцию освобождения персонажей.</summary>
 public sealed class SystemAuditActorTests
 {
-    /// <summary>Проверяет служебного исполнителя и события для всех освобождённых персонажей.</summary>
+    /// <summary>Проверяет служебного исполнителя и отсутствие событий выбора персонажей.</summary>
     [Fact]
     public async Task ReleaseSelections_RecordsLockedServiceActorAndOneOperation()
     {
@@ -32,15 +32,7 @@ public sealed class SystemAuditActorTests
         Assert.All(await db.PlayerCharacters.ToListAsync(), character => Assert.Null(character.SelectedBy));
         var events = await db.CharacterAuditEvents.AsNoTracking()
             .Where(item => item.Source == "Service" && item.Field == "SelectedBy").ToListAsync();
-        Assert.Equal(2, events.Count);
-        Assert.Single(events.Select(item => item.OperationId).Distinct());
-        Assert.All(events, item =>
-        {
-            Assert.Equal(actor.Id, item.ActorId);
-            Assert.Equal("Admin", item.AccessContext);
-            Assert.Equal("Update", item.Action);
-            Assert.False(string.IsNullOrWhiteSpace(item.Reason));
-        });
+        Assert.Empty(events);
         Assert.Equal(actor.Id, (await SystemAuditActor.GetOrCreateAsync(host.UserManager)).Id);
     }
 }

@@ -79,7 +79,8 @@ public sealed class CharacterAuditService : ICharacterAuditService
         if (await GetAccessibleCharacterAsync(user, characterId, cancellationToken) == null)
             return null;
         var events = await _dbContext.CharacterAuditEvents.AsNoTracking()
-            .Where(item => item.CharacterId == characterId).ToListAsync(cancellationToken);
+            .Where(item => item.CharacterId == characterId && item.Field != nameof(PlayerCharacter.SelectedBy))
+            .ToListAsync(cancellationToken);
         return events.OrderByDescending(item => item.OccurredAtUtc).ThenBy(item => item.Id).ToList();
     }
 
@@ -88,7 +89,8 @@ public sealed class CharacterAuditService : ICharacterAuditService
     {
         if (await GetAccessAsync(user) != "Admin")
             return null;
-        var events = await _dbContext.CharacterAuditEvents.AsNoTracking().ToListAsync(cancellationToken);
+        var events = await _dbContext.CharacterAuditEvents.AsNoTracking()
+            .Where(item => item.Field != nameof(PlayerCharacter.SelectedBy)).ToListAsync(cancellationToken);
         return events.OrderByDescending(item => item.OccurredAtUtc).ThenBy(item => item.Id).ToList();
     }
 
@@ -128,7 +130,8 @@ public sealed class CharacterAuditService : ICharacterAuditService
         if (character.IsDeleted)
             return CharacterAuditResult.Conflict;
         var events = await _dbContext.CharacterAuditEvents.AsNoTracking()
-            .Where(item => item.CharacterId == characterId && item.OperationId == operationId)
+            .Where(item => item.CharacterId == characterId && item.OperationId == operationId
+                && item.Field != nameof(PlayerCharacter.SelectedBy))
             .ToListAsync(cancellationToken);
         if (events.Count == 0)
             return CharacterAuditResult.NotFound;

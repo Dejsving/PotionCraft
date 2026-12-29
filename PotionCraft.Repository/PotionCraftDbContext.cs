@@ -157,7 +157,7 @@ namespace PotionCraft.Repository
                 foreach (var property in entry.Properties)
                 {
                     if (property.Metadata.IsShadowProperty() || property.Metadata.IsPrimaryKey()
-                        || (isCharacter && property.Metadata.Name == nameof(PlayerCharacter.RowVersion)))
+                        || (isCharacter && property.Metadata.Name is nameof(PlayerCharacter.RowVersion) or nameof(PlayerCharacter.SelectedBy)))
                         continue;
 
                     var oldValue = entry.State == EntityState.Added ? null : SerializeAuditValue(property.OriginalValue);

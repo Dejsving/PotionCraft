@@ -58,18 +58,29 @@ public sealed class CharacterAuditFilter : IAsyncActionFilter
         }
 
         var request = context.HttpContext.Request;
-        if (!request.Headers.TryGetValue("X-Character-Change-Reason", out var reasonHeader)
-            || reasonHeader.Count != 1 || reasonHeader[0] == null)
+        var reason = (descriptor.ControllerName, descriptor.ActionName) switch
         {
-            context.Result = new BadRequestObjectResult(new { message = "Укажите причину изменения персонажа." });
-            return;
-        }
+            ("Characters", "Create") => "Создание персонажа",
+            ("Characters", "Select" or "Deselect") => "Выбор персонажа",
+            ("Gathering", "Gather") => "Сбор трав",
+            ("Shop", "ExecuteTrade") => "Купля/продажа",
+            _ => null
+        };
+        if (reason == null)
+        {
+            if (!request.Headers.TryGetValue("X-Character-Change-Reason", out var reasonHeader)
+                || reasonHeader.Count != 1 || reasonHeader[0] == null)
+            {
+                context.Result = new BadRequestObjectResult(new { message = "Укажите причину изменения персонажа." });
+                return;
+            }
 
-        var reason = Uri.UnescapeDataString(reasonHeader[0]!).Trim();
-        if (string.IsNullOrWhiteSpace(reason) || reason.Length > 500)
-        {
-            context.Result = new BadRequestObjectResult(new { message = "Причина должна содержать от 1 до 500 символов." });
-            return;
+            reason = Uri.UnescapeDataString(reasonHeader[0]!).Trim();
+            if (string.IsNullOrWhiteSpace(reason) || reason.Length > 500)
+            {
+                context.Result = new BadRequestObjectResult(new { message = "Причина должна содержать от 1 до 500 символов." });
+                return;
+            }
         }
 
         var channel = request.Headers["X-Character-Channel"].ToString();

@@ -107,7 +107,7 @@ public sealed class AccountControllerTests : IDisposable
         Assert.Equal(previous.Id, player.MasterId);
     }
 
-    /// <summary>Проверяет смену Мастера и аудит освобождения выбранного персонажа.</summary>
+    /// <summary>Проверяет смену Мастера без аудита освобождения выбранного персонажа.</summary>
     [Fact]
     public async Task AcceptInvitation_ChangesMasterAndAuditsReleasedCharacter()
     {
@@ -124,8 +124,7 @@ public sealed class AccountControllerTests : IDisposable
         Assert.IsType<OkObjectResult>(result);
         Assert.Equal(master.Id, player.MasterId);
         Assert.Null(character.SelectedBy);
-        Assert.Contains(await Db.CharacterAuditEvents.ToListAsync(),
-            item => item.CharacterId == character.Id && item.Field == "SelectedBy" && item.ActorId == player.Id);
+        Assert.DoesNotContain(await Db.CharacterAuditEvents.ToListAsync(), item => item.Field == "SelectedBy");
     }
 
     /// <summary>Проверяет, что запись роли в базе важнее устаревшей роли в cookie.</summary>
@@ -158,9 +157,9 @@ public sealed class AccountControllerTests : IDisposable
         Assert.IsType<BadRequestObjectResult>(await Controller(player, UserRoles.Player).PreviewInvitation(new(code)));
     }
 
-    /// <summary>Проверяет, что ошибка аудита отменяет назначение и погашение приглашения.</summary>
+    /// <summary>Проверяет, что ошибка сохранения персонажа отменяет назначение и погашение приглашения.</summary>
     [Fact]
-    public async Task AcceptInvitation_AuditFailureRollsBackAssignmentAndCode()
+    public async Task AcceptInvitation_CharacterSaveFailureRollsBackAssignmentAndCode()
     {
         var (_, code) = await CreateInvitationAsync();
         var player = await _host.CreateUserAsync("player", "player@example.com", "password123", UserRoles.Player);
@@ -170,8 +169,8 @@ public sealed class AccountControllerTests : IDisposable
         Db.PlayerCharacters.Add(character);
         await Db.SaveChangesAsync();
         await Db.Database.ExecuteSqlRawAsync("""
-            CREATE TRIGGER reject_invitation_audit BEFORE INSERT ON CharacterAuditEvents
-            BEGIN SELECT RAISE(ABORT, 'audit failure'); END;
+            CREATE TRIGGER reject_invitation_character BEFORE UPDATE ON PlayerCharacters
+            BEGIN SELECT RAISE(ABORT, 'character update failure'); END;
             """);
 
         await Assert.ThrowsAsync<DbUpdateException>(

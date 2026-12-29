@@ -24,6 +24,24 @@ public sealed class CharacterAuditTests
     private static CharacterAuditOperation Operation(string action = "Update", string reason = "Проверка")
         => new(Guid.NewGuid(), "Игрок", "Owner", action, "Api", Guid.NewGuid(), reason);
 
+    /// <summary>Проверяет отсутствие событий выбора при создании и изменении персонажа.</summary>
+    [Fact]
+    public async Task SaveAuditedChanges_Selection_IsNotRecorded()
+    {
+        var (context, connection) = await CreateContextAsync();
+        await using var ownedConnection = connection;
+        await using var ownedContext = context;
+        var character = new PlayerCharacter { Name = "Герой", SelectedBy = Guid.NewGuid() };
+        context.PlayerCharacters.Add(character);
+        await context.SaveAuditedChangesAsync(Operation("Create"));
+        var count = await context.CharacterAuditEvents.CountAsync();
+        character.SelectedBy = null;
+        await context.SaveAuditedChangesAsync(Operation());
+        Assert.Null((await context.PlayerCharacters.SingleAsync()).SelectedBy);
+        Assert.Equal(count, await context.CharacterAuditEvents.CountAsync());
+        Assert.DoesNotContain(await context.CharacterAuditEvents.ToListAsync(), item => item.Field == "SelectedBy");
+    }
+
     /// <summary>Проверяет метаданные и неизменность старых снимков вложенных значений.</summary>
     [Fact]
     public async Task SaveAuditedChanges_PreservesMetadataAndOriginalBag()

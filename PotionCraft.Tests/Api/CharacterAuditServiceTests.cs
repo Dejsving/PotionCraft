@@ -12,6 +12,40 @@ namespace PotionCraft.Tests.Api;
 /// <summary>Проверяет доступ к истории и операции с удалённым персонажем.</summary>
 public sealed class CharacterAuditServiceTests
 {
+    /// <summary>Проверяет скрытие старых событий выбора и откат остальных полей операции.</summary>
+    [Fact]
+    public async Task History_LegacySelection_IsHiddenAndDoesNotBlockRollback()
+    {
+        using var host = new IdentityTestHost();
+        var owner = await host.CreateUserAsync("owner", "owner@example.test", "password", UserRoles.Player);
+        var admin = await host.CreateUserAsync("admin", "admin@example.test", "password", UserRoles.Admin);
+        var db = host.Services.GetRequiredService<PotionCraftDbContext>();
+        var character = new PlayerCharacter { OwnerId = owner.Id, Name = "Герой" };
+        db.PlayerCharacters.Add(character);
+        await db.SaveChangesAsync();
+        var operation = Operation(owner.Id, "Update");
+        db.CurrentAuditOperation = operation;
+        character.Bag.Coins = 20;
+        await db.SaveChangesAsync();
+        var legacyId = Guid.NewGuid();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO CharacterAuditEvents
+                (Id, CharacterId, ActorId, ActorName, AccessContext, Action, Source, OperationId, Reason, OccurredAtUtc, Field, OldValue, NewValue)
+            SELECT {legacyId}, CharacterId, ActorId, ActorName, AccessContext, Action, Source, OperationId, Reason, OccurredAtUtc, 'SelectedBy', 'null', 'null'
+            FROM CharacterAuditEvents WHERE OperationId = {operation.OperationId}
+            """);
+        var service = new CharacterAuditService(db, new PlayerCharacterRepository(db), host.UserManager);
+        var principal = IdentityTestHost.CreatePrincipal(owner.Id, UserRoles.Player);
+        var adminPrincipal = IdentityTestHost.CreatePrincipal(admin.Id, UserRoles.Admin);
+
+        Assert.DoesNotContain((await service.GetHistoryAsync(principal, character.Id, default))!, item => item.Field == "SelectedBy");
+        Assert.DoesNotContain((await service.GetAllAsync(adminPrincipal, default))!, item => item.Field == "SelectedBy");
+        Assert.True(await db.CharacterAuditEvents.AnyAsync(item => item.Id == legacyId));
+        db.CurrentAuditOperation = Operation(owner.Id, "Rollback");
+        Assert.Equal(CharacterAuditResult.Success, await service.RollbackAsync(principal, character.Id, operation.OperationId, default));
+        Assert.Equal(0, character.Bag.Coins);
+    }
+
     /// <summary>Проверяет актуальное владение и назначение Мастера при чтении журнала.</summary>
     [Fact]
     public async Task History_EnforcesCurrentOwnershipAndMasterAssignment()

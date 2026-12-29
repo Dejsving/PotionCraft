@@ -317,14 +317,7 @@ public class UsersControllerTests : IDisposable
             (await db.PlayerCharacters.FindAsync(otherSelected.Id))!.SelectedBy);
         var events = await db.CharacterAuditEvents.AsNoTracking()
             .Where(item => item.OperationId == auditOperation.OperationId).ToListAsync();
-        Assert.Equal(operation == "demote" ? 2 : 1, events.Count);
-        Assert.All(events, item =>
-        {
-            Assert.Equal("SelectedBy", item.Field);
-            Assert.Equal(_adminId, item.ActorId);
-            Assert.Equal("null", item.NewValue);
-            Assert.Equal(auditOperation.Reason, item.Reason);
-        });
+        Assert.Empty(events);
     }
 
     /// <summary>
