@@ -64,6 +64,7 @@ public sealed class CharacterAuditFilter : IAsyncActionFilter
             ("Characters", "Select" or "Deselect") => "Выбор персонажа",
             ("Gathering", "Gather") => "Сбор трав",
             ("Shop", "ExecuteTrade") => "Купля/продажа",
+            ("AlchemyBrew", "Brew") => "Варка зелья",
             _ => null
         };
         if (reason == null)
@@ -127,6 +128,7 @@ public sealed class CharacterAuditFilter : IAsyncActionFilter
             ("AdminCharacters", "SetOwner") => true,
             ("CharacterAudit", "Delete" or "Restore" or "Rollback") => true,
             ("Gathering", "Gather") => true,
+            ("AlchemyBrew", "Brew") => true,
             ("Shop", "ExecuteTrade") => true,
             ("Users", "SetPlayerMaster" or "SetRole") => true,
             _ => false

@@ -26,6 +26,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     /^\/api\/admin\/characters(?:\/|$)/.test(path) ||
     /^\/api\/gathering(?:\/|$)/.test(path) ||
     path === '/api/shop/trade' ||
+    path === '/api/alchemy/brew' ||
     /^\/api\/users\/[^/]+\/(?:master|role)$/.test(path)
   )
   const auditHeaders: Record<string, string> = {}
@@ -34,7 +35,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       path === '/api/characters' ||
       /^\/api\/characters\/[^/]+\/(?:select|deselect)$/.test(path) ||
       /^\/api\/gathering\/[^/]+$/.test(path) ||
-      path === '/api/shop/trade'
+      path === '/api/shop/trade' ||
+      path === '/api/alchemy/brew'
     )
     if (!automaticReason) {
       const reason = (await requestAuditReason())?.trim()

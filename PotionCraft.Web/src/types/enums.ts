@@ -183,3 +183,10 @@ export enum AdditionalRulesEnum {
   OnlyOnCoast = 10,
   OneOrTwo = 11,
 }
+
+/** Режим броска варки. Соответствует PotionCraft.Contracts.Enums.AlchemyRollModeEnum. */
+export enum AlchemyRollMode {
+  Normal = 0,
+  Advantage = 1,
+  Disadvantage = 2,
+}
