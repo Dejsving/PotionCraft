@@ -24,6 +24,7 @@ public sealed class CharacterAuditFilterTests
     [InlineData("Characters", "Deselect", "Выбор персонажа")]
     [InlineData("Gathering", "Gather", "Сбор трав")]
     [InlineData("Shop", "ExecuteTrade", "Купля/продажа")]
+    [InlineData("AlchemyBrew", "Brew", "Варка зелья")]
     public async Task Filter_AutomaticReason_IgnoresClientReason(string controller, string action, string expected)
     {
         using var host = new IdentityTestHost();
@@ -48,7 +49,7 @@ public sealed class CharacterAuditFilterTests
             captured = db.CurrentAuditOperation;
             if (action == "Create")
                 db.PlayerCharacters.Add(character);
-            else if (action is "Gather" or "ExecuteTrade")
+            else if (action is "Gather" or "ExecuteTrade" or "Brew")
                 character.Bag.Coins++;
             else
                 character.SelectedBy = user.Id;

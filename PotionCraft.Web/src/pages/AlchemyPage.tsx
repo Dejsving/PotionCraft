@@ -1,16 +1,22 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getCharacterBag } from '../api/characters'
-import { resolvePotionEffect } from '../api/alchemy'
-import { HERB_TYPE_NAMES, HerbTypeEnum, hasHerbType } from '../types/enums'
-import type { Herb } from '../types/models'
+import { brewPotion, resolvePotionEffect } from '../api/alchemy'
+import { getErrorMessage } from '../api/client'
+import { AlchemyRollMode, HERB_TYPE_NAMES, HerbTypeEnum, hasHerbType } from '../types/enums'
+import type { BrewResult, Herb } from '../types/models'
 import { useHerbs } from '../hooks/useHerbs'
 import { useSessionStore } from '../store/sessionStore'
-import { getBasePotionTypeLabel } from '../lib/alchemy'
-
-const BASE_DIFFICULTY = 10
-const MAX_MODIFIERS = 3
+import {
+  calculateDifficulty,
+  canBeBase,
+  getBasePotionTypeLabel,
+  getMaxModifiers,
+  getModifierType,
+  getToolLabel,
+  isElementalWater,
+} from '../lib/alchemy'
 
 type ModifierSlot = {
   id: number
@@ -24,7 +30,13 @@ export function AlchemyPage() {
   const [baseHerbId, setBaseHerbId] = useState('')
   const [modifierSlots, setModifierSlots] = useState<ModifierSlot[]>([])
   const [nextSlotId, setNextSlotId] = useState(0)
-  const [bagOnly, setBagOnly] = useState(false)
+  const [inventoryMode, setInventoryMode] = useState(false)
+  const [brewMode, setBrewMode] = useState(false)
+  const [rollMode, setRollMode] = useState<AlchemyRollMode>(AlchemyRollMode.Normal)
+  const [brewResult, setBrewResult] = useState<BrewResult | null>(null)
+  const queryClient = useQueryClient()
+  // Варка всегда работает с содержимым сумки.
+  const bagOnly = inventoryMode || brewMode
 
   const bagQuery = useQuery({
     queryKey: ['characterBag', activeCharacter?.id],
@@ -33,12 +45,7 @@ export function AlchemyPage() {
   })
 
   const herbs = herbsQuery.data ?? []
-  const baseHerbs = herbs.filter(
-    (herb) =>
-      hasHerbType(herb.herbType, HerbTypeEnum.HealingBase) ||
-      hasHerbType(herb.herbType, HerbTypeEnum.PoisonBase) ||
-      hasHerbType(herb.herbType, HerbTypeEnum.Magic)
-  )
+  const baseHerbs = herbs.filter(canBeBase)
   const selectedBase = herbs.find((herb) => herb.id === baseHerbId)
   const bagQuantities = new Map(
     Object.entries(bagQuery.data?.herbs ?? {}).map(([id, item]) => [id.toLowerCase(), item.quantity])
@@ -66,15 +73,10 @@ export function AlchemyPage() {
   const baseIsAvailable = Boolean(selectedBase) && (!bagOnly || getBagQuantity(baseHerbId) > 0)
   const activeBaseId = baseIsAvailable ? baseHerbId : ''
   const activeBase = baseIsAvailable ? selectedBase : undefined
-  const modifierType = activeBase
-    ? hasHerbType(activeBase.herbType, HerbTypeEnum.HealingBase)
-      ? HerbTypeEnum.HealingModifier
-      : hasHerbType(activeBase.herbType, HerbTypeEnum.PoisonBase)
-        ? HerbTypeEnum.PoisonModifier
-        : null
-    : null
+  const modifierType = activeBase ? getModifierType(activeBase) : null
+  const maxModifiers = getMaxModifiers(activeBase)
   const modifierHerbs = modifierType !== null
-    ? herbs.filter((herb) => hasHerbType(herb.herbType, modifierType))
+    ? herbs.filter((herb) => hasHerbType(herb.herbType, modifierType) && !isElementalWater(herb))
     : []
 
   const usedModifierCounts = new Map<string, number>()
@@ -97,7 +99,26 @@ export function AlchemyPage() {
 
   const composition = [activeBase, ...modifierHerbIds.map((id) => herbs.find((herb) => herb.id === id))]
     .filter((herb): herb is Herb => Boolean(herb))
-  const difficulty = BASE_DIFFICULTY + composition.reduce((total, herb) => total + herb.difficulty, 0)
+  const difficulty = calculateDifficulty(composition)
+  const isMagic = activeBase ? isElementalWater(activeBase) : false
+  const isCompositionComplete = modifierHerbIds.length === modifierSlots.length &&
+    (!isMagic || modifierHerbIds.length === 1)
+
+  const brewMutation = useMutation({
+    mutationFn: () => brewPotion({
+      characterId: activeCharacter!.id,
+      baseHerbId: activeBaseId,
+      modifierHerbIds,
+      rollMode,
+    }),
+    onSuccess: (result) => {
+      setBrewResult(result)
+      queryClient.setQueryData(['characterBag', activeCharacter?.id], result.bag)
+      setModifierSlots([])
+    },
+  })
+  const canBrew = Boolean(activeBase && activeCharacter && bagQuery.data && isCompositionComplete) &&
+    !brewMutation.isPending
 
   /** Обновляет выбранную траву в строке модификатора, сохраняя порядок добавления. */
   function updateModifier(slotId: number, herbId: string) {
@@ -108,7 +129,8 @@ export function AlchemyPage() {
 
   /** Добавляет пустую строку модификатора, если выбрана основа и лимит не достигнут. */
   function addModifier() {
-    if (!activeBase || modifierSlots.length >= MAX_MODIFIERS) return
+    if (!activeBase || modifierSlots.length >= maxModifiers) return
+    setBrewResult(null)
     setModifierSlots((slots) => [...slots, { id: nextSlotId, herbId: '' }])
     setNextSlotId((id) => id + 1)
   }
@@ -132,7 +154,10 @@ export function AlchemyPage() {
       <header className="mb-7 border-b border-stone-300 pb-5">
         <p className="text-sm font-semibold uppercase text-emerald-800">Лаборатория</p>
         <h1 className="mt-1 text-3xl font-semibold text-stone-900">Алхимия</h1>
-        <p className="mt-2 text-stone-600">Составьте формулу из основы и подходящих модификаторов.</p>
+        <p className="mt-2 text-stone-600">
+          Справочник составов: выберите основу и модификаторы. Включите «Инвентарь», чтобы ограничить выбор сумкой,
+          или «Варка», чтобы сварить зелье из ингредиентов сумки.
+        </p>
       </header>
 
       <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-stone-200 pb-5">
@@ -140,10 +165,23 @@ export function AlchemyPage() {
           <input
             type="checkbox"
             checked={bagOnly}
-            onChange={(event) => setBagOnly(event.target.checked)}
+            disabled={brewMode}
+            onChange={(event) => setInventoryMode(event.target.checked)}
             className="size-4 accent-emerald-800"
           />
-          Только содержимое сумки
+          Инвентарь
+        </label>
+        <label className="inline-flex min-h-10 cursor-pointer items-center gap-3 text-sm font-semibold text-stone-800">
+          <input
+            type="checkbox"
+            checked={brewMode}
+            onChange={(event) => {
+              setBrewMode(event.target.checked)
+              setBrewResult(null)
+            }}
+            className="size-4 accent-emerald-800"
+          />
+          Варка
         </label>
         {bagOnly && !activeCharacter && (
           <p className="text-sm text-amber-800" role="status">
@@ -208,12 +246,12 @@ export function AlchemyPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold text-stone-900">Модификаторы</h2>
-                  <p className="mt-1 text-sm text-stone-600">Выбрано строк: {modifierSlots.length} / {MAX_MODIFIERS}</p>
+                  <p className="mt-1 text-sm text-stone-600">Выбрано строк: {modifierSlots.length} / {maxModifiers}</p>
                 </div>
                 <button
                   type="button"
                   onClick={addModifier}
-                  disabled={!activeBase || modifierSlots.length >= MAX_MODIFIERS}
+                  disabled={!activeBase || modifierSlots.length >= maxModifiers}
                   className="inline-flex min-h-10 items-center gap-2 rounded-md border border-teal-800 px-3 text-sm font-semibold text-teal-900 hover:bg-teal-50 disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <span aria-hidden="true">+</span>
@@ -258,7 +296,7 @@ export function AlchemyPage() {
                   ))}
                 </div>
               )}
-              {activeBase && modifierSlots.length === MAX_MODIFIERS && (
+              {activeBase && modifierSlots.length === maxModifiers && (
                 <p className="mt-3 text-sm text-amber-800">
                   Достигнут максимум: зелье с более чем тремя модификаторами нестабильно.
                 </p>
@@ -324,6 +362,72 @@ export function AlchemyPage() {
               </div>
             ) : null}
           </section>
+
+          {brewMode && (
+            <section className="mt-9 border-t-2 border-amber-700 pt-5">
+              <h2 className="text-xl font-semibold text-stone-900">Варка</h2>
+              <p className="mt-2 text-sm text-stone-600">
+                Проверка: d20 + модификатор инструмента против сложности {difficulty}.
+                {activeBase && ` Используется: ${getToolLabel(activeBase)}. Без владения бонус мастерства не применяется.`}
+                {' '}Ингредиенты списываются при любом исходе; при провале зелье не создаётся.
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-4">
+                <label className="text-sm font-semibold text-stone-700">
+                  Бросок
+                  <select
+                    className="ml-2 min-h-10 rounded-md border border-stone-300 bg-white px-3 text-sm font-normal"
+                    value={rollMode}
+                    onChange={(event) => setRollMode(Number(event.target.value) as AlchemyRollMode)}
+                  >
+                    <option value={AlchemyRollMode.Normal}>Обычный</option>
+                    <option value={AlchemyRollMode.Advantage}>Преимущество</option>
+                    <option value={AlchemyRollMode.Disadvantage}>Помеха</option>
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  disabled={!canBrew}
+                  onClick={() => brewMutation.mutate()}
+                  className="inline-flex min-h-10 items-center rounded-md bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  {brewMutation.isPending ? 'Варка…' : 'Сварить'}
+                </button>
+              </div>
+              {isMagic && !isCompositionComplete && (
+                <p className="mt-3 text-sm text-amber-800">
+                  Магическое зелье требует Элементальную воду и ровно один магический ингредиент.
+                </p>
+              )}
+              {brewMutation.isError && (
+                <p className="mt-3 border-l-4 border-red-700 bg-red-50 p-3 text-sm text-red-900" role="alert">
+                  {getErrorMessage(brewMutation.error, 'Не удалось сварить зелье.')}
+                </p>
+              )}
+              {brewResult && (
+                <div
+                  className={`mt-4 border-l-4 p-3 text-sm ${brewResult.roll.success ? 'border-emerald-700 bg-emerald-50' : 'border-red-700 bg-red-50'}`}
+                  role="status"
+                >
+                  <p className="font-semibold">
+                    {brewResult.roll.success ? 'Успех' : 'Провал'}: {brewResult.roll.total} против {brewResult.roll.difficultyClass}
+                  </p>
+                  <p className="mt-1">
+                    d20: {brewResult.roll.rolls.join(', ')} (учтён {brewResult.roll.chosenRoll}),
+                    модификатор {brewResult.roll.toolModifier >= 0 ? '+' : ''}{brewResult.roll.toolModifier}
+                    {brewResult.roll.hasProficiency ? '' : ', без владения инструментом'}
+                  </p>
+                  {brewResult.potion ? (
+                    <p className="mt-1">
+                      В сумку добавлено: {brewResult.potion.name}
+                      {brewResult.potion.charges > 0 ? ` (применений: ${brewResult.potion.charges})` : ''}
+                    </p>
+                  ) : (
+                    <p className="mt-1">Ингредиенты потрачены, зелье не получилось.</p>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
         </>
       )}
     </main>

@@ -8,6 +8,7 @@ using PotionCraft.InitData;
 using PotionCraft.Repository;
 using PotionCraft.Repository.Abstraction;
 using PotionCraft.Repository.Repositories;
+using PotionCraft.Server.Services.Alchemy;
 using PotionCraft.Server.Services.Email;
 using PotionCraft.Server.Services.Gathering;
 using PotionCraft.Server.Services.Identity;
@@ -56,6 +57,8 @@ namespace PotionCraft.Server
             builder.Services.AddSingleton<IPriceCalculator, HerbPriceCalculator>();
             builder.Services.AddSingleton<IInventoryGenerator, ShopInventoryGenerator>();
             builder.Services.AddSingleton<IPotionEffectResolver, PotionEffectResolver>();
+            builder.Services.AddSingleton<IAlchemyBrewingService, AlchemyBrewingService>();
+            builder.Services.Configure<AlchemyOptions>(builder.Configuration.GetSection(AlchemyOptions.SectionName));
             builder.Services.AddScoped<IGatheringService, GatheringService>();
             builder.Services.AddScoped<IdentitySeeder>();
             builder.Services.AddSingleton(TimeProvider.System);

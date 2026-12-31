@@ -1,4 +1,5 @@
 import type {
+  AlchemyRollMode,
   DamageTypeEnum,
   DiceTypeEnum,
   HerbModifierEffectEnum,
@@ -71,6 +72,11 @@ export interface Potion {
   type: PotionTypeEnum
   recipe: AlchemyRecipe
   durationRounds: number
+  formulaText: string
+  brewingDC: number
+  ingredientIds: string[]
+  /** Оставшиеся применения одного флакона яда; 0 для зелий. */
+  charges: number
 }
 
 /**
@@ -358,4 +364,31 @@ export interface GatheringApiResponse {
 export interface ResolvePotionEffectRequest {
   baseHerbId: string
   modifierHerbIds: string[]
+}
+
+/** Тело запроса POST /api/alchemy/brew. */
+export interface BrewPotionRequest {
+  characterId: string
+  baseHerbId: string
+  modifierHerbIds: string[]
+  rollMode: AlchemyRollMode
+}
+
+/** Проверка варки. Соответствует PotionCraft.Contracts.Models.BrewRollResult. */
+export interface BrewRollResult {
+  rollMode: AlchemyRollMode
+  rolls: number[]
+  chosenRoll: number
+  toolModifier: number
+  hasProficiency: boolean
+  total: number
+  difficultyClass: number
+  success: boolean
+}
+
+/** Результат варки. Соответствует PotionCraft.Contracts.Models.BrewResult. */
+export interface BrewResult {
+  roll: BrewRollResult
+  potion: Potion | null
+  bag: CharacterBag
 }

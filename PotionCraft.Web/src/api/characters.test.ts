@@ -80,6 +80,7 @@ it.each([
   '/api/characters/hero/deselect',
   '/api/gathering/hero',
   '/api/shop/trade',
+  '/api/alchemy/brew',
 ])('отправляет %s без запроса причины', async (path) => {
   const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
   const reasonHandler = vi.fn().mockResolvedValue('Причина')
